@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Kalooki Score Tracker</title>
+
+    <link rel="stylesheet" href="css/style.css">
+    <script src="js/app.js" defer></script>
+</head>
+
+<body>
+
+    <header>
+        <h1>Kalooki Score Tracker</h1>
+        <p>Keeping track of the game, one round at a time.</p>
+    </header>
+
+    <main>
+
+    <!-- Navigation -->
+    <nav>
+        <button type="button">Overview</button>
+        <button type="button">New Game</button>
+        <button type="button">Wallets</button>
+        <button type="button">History</button>
+        <button type="button">Statistics</button>
+    </nav>
+
+    <!-- Dashboard -->
+    <section id="dashboard">
+
+        <h2>Overview</h2>
+
+        <!-- Player wallets -->
+        <section id="player-wallets">
+            <h3>Player Balances</h3>
+
+            <div class="player-grid">
+                <article class="player-card">
+                    <h4>Player 1</h4>
+                    <p>£10.00</p>
+                </article>
+
+                <article class="player-card">
+                    <h4>Player 2</h4>
+                    <p>£10.00</p>
+                </article>
+
+                <article class="player-card">
+                    <h4>Player 3</h4>
+                    <p>£10.00</p>
+                </article>
+
+                <article class="player-card">
+                    <h4>Player 4</h4>
+                    <p>£10.00</p>
+                </article>
+            </div>
+        </section>
+
+        <!-- Current tournament -->
+        <section id="current-tournament">
+            <h3>Current Tournament</h3>
+            <p>No active tournament.</p>
+            <button type="button">Start New Tournament</button>
+        </section>
+
+        <!-- Recent games -->
+        <section id="recent-games">
+            <h3>Recent Games</h3>
+            <p>No games played yet.</p>
+        </section>
+
+    </section>
+
+</main>
+
+    <footer>
+        <p>Kalooki Score Tracker</p>
+    </footer>
+
+</body>
+</html>
