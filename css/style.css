@@ -620,3 +620,74 @@ select {
 .round-title-7 {
     color: #9060b5;
 }
+
+.filter-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 15px;
+}
+
+.filter-form .form-group {
+    flex: 1;
+    min-width: 180px;
+}
+
+.transaction-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.transaction-card {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    padding: 15px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    background: #fff;
+}
+
+.transaction-info h4 {
+    margin: 0 0 5px;
+}
+
+.transaction-info p {
+    margin: 0 0 5px;
+}
+
+.transaction-info small {
+    display: block;
+    color: #666;
+    margin-top: 3px;
+}
+
+.transaction-amount {
+    white-space: nowrap;
+    font-size: 1.1rem;
+}
+
+@media (max-width: 600px) {
+    .transaction-card {
+        align-items: flex-start;
+    }
+
+    .filter-form {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .filter-form .form-group {
+        width: 100%;
+    }
+}
+
+.positive-transaction {
+    color: #218838;
+}
+
+.negative-transaction {
+    color: #c62828;
+}

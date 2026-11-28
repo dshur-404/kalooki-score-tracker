@@ -21,7 +21,13 @@ const state = {
     activeTournamentId: null,
     activeGameId: null,
     editingPlayerId: null,
-    editingRoundNumber: null
+    editingRoundNumber: null,
+    transactionPlayerFilter: "all",
+    transactionTypeFilter: "all",
+    transactionTournamentFilter: "all",
+    transactionGameFilter: "all",
+    transactionDateFromFilter: "",
+    transactionDateToFilter: "",
 };
 
 const app = document.getElementById("app");
@@ -145,6 +151,9 @@ function render() {
 
         case "game":
             renderGame();
+            break;
+        case "transactions":
+            renderTransactions();
             break;
 
         default:
@@ -464,6 +473,300 @@ function renderPlayers() {
     `;
 }
 
+// ==================================================
+// TRANSACTION HISTORY
+// ==================================================
+
+
+function getTransactionTypeLabel(type) {
+const labels = {
+    "initial-wallet-funding": "Initial wallet funding",
+    "wallet-top-up": "Wallet top-up",
+    "wallet-withdrawal": "Wallet withdrawal",
+    "game-entry-contribution": "Game entry contribution",
+    "round-pot-contribution": "Round pot contribution",
+    "round-winner-payment": "Round winner payment",
+    "game-pot-payout": "Game pot payout"
+};
+
+    return labels[type] ?? type.replaceAll("-", " ");
+}
+
+
+async function renderTransactions() {
+    app.innerHTML = `
+        <section class="page-heading">
+            <h2>Transaction History</h2>
+            <p>A complete record of wallet activity.</p>
+        </section>
+        <section class="content-section">
+            <p>Loading transactions...</p>
+        </section>
+    `;
+
+    const transactions = await getAll("transactions");
+
+    transactions.sort((a, b) =>
+        new Date(b.createdAt) - new Date(a.createdAt)
+    );
+
+    // Read the current filter selections.
+    const playerFilter = state.transactionPlayerFilter ?? "all";
+    const typeFilter = state.transactionTypeFilter ?? "all";
+    const tournamentFilter = state.transactionTournamentFilter ?? "all";
+    const gameFilter = state.transactionGameFilter ?? "all";
+    const dateFromFilter = state.transactionDateFromFilter ?? "";
+    const dateToFilter = state.transactionDateToFilter ?? "";
+
+    // Convert a timestamp into a local YYYY-MM-DD date.
+    const getLocalDate = timestamp => {
+        const date = new Date(timestamp);
+
+        if (Number.isNaN(date.getTime())) return "";
+
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, "0");
+        const day = String(date.getDate()).padStart(2, "0");
+
+        return `${year}-${month}-${day}`;
+    };
+
+    // Apply all filters together.
+    const filteredTransactions = transactions.filter(transaction => {
+        const involvesPlayer =
+            transaction.playerId === playerFilter ||
+            transaction.fromPlayerId === playerFilter ||
+            transaction.toPlayerId === playerFilter;
+
+        const matchesPlayer =
+            playerFilter === "all" || involvesPlayer;
+
+        const matchesType =
+            typeFilter === "all" || transaction.type === typeFilter;
+
+        const matchesTournament =
+            tournamentFilter === "all" ||
+            transaction.tournamentId === tournamentFilter;
+
+        const matchesGame =
+            gameFilter === "all" ||
+            transaction.gameId === gameFilter;
+
+        const transactionDate = getLocalDate(transaction.createdAt);
+
+        const matchesDateFrom =
+            !dateFromFilter ||
+            (transactionDate && transactionDate >= dateFromFilter);
+
+        const matchesDateTo =
+            !dateToFilter ||
+            (transactionDate && transactionDate <= dateToFilter);
+
+        return matchesPlayer &&
+            matchesType &&
+            matchesTournament &&
+            matchesGame &&
+            matchesDateFrom &&
+            matchesDateTo;
+    });
+
+    // Look up player names.
+    const playerName = id => {
+        if (!id) return "Game pot";
+
+        const player = findPlayerByID(id);
+        return player ? player.name : `Unknown player (${id})`;
+    };
+
+    // Describe where the money came from and went.
+    const getTransactionDetails = transaction => {
+        if (transaction.playerId) {
+            const name = playerName(transaction.playerId);
+
+            if (
+                transaction.type === "wallet-top-up" ||
+                transaction.type === "initial-wallet-funding"
+            ) {
+                return `External funds → ${name}`;
+            }
+
+            if (transaction.type === "wallet-withdrawal") {
+                return `${name} → External funds`;
+            }
+        }
+
+        return `${playerName(transaction.fromPlayerId)} → ${playerName(transaction.toPlayerId)}`;
+    };
+
+    const getTournamentName = id => {
+        const tournament = findTournamentByID(id);
+        return tournament ? tournament.name : "Unknown tournament";
+    };
+
+    // Only show games belonging to the selected tournament.
+    const availableGames = state.games
+        .filter(game =>
+            tournamentFilter === "all" ||
+            game.tournamentId === tournamentFilter
+        )
+        .sort((a, b) => a.gameNumber - b.gameNumber);
+
+    app.innerHTML = `
+        <section class="page-heading">
+            <h2>Transaction History</h2>
+            <p>A complete record of wallet activity.</p>
+        </section>
+
+        <section class="content-section">
+            <h3>Filters</h3>
+
+            <form id="transaction-filter-form" class="filter-form">
+
+                <div class="form-group">
+                    <label for="transaction-player-filter">Player</label>
+                    <select id="transaction-player-filter" name="player">
+                        <option value="all">All players</option>
+                        ${state.players.map(player => `
+                            <option value="${escapeHTML(player.id)}"
+                                ${playerFilter === player.id ? "selected" : ""}>
+                                ${escapeHTML(player.name)}
+                            </option>
+                        `).join("")}
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="transaction-type-filter">Transaction type</label>
+                    <select id="transaction-type-filter" name="type">
+                        <option value="all">All transaction types</option>
+                        ${[...new Set(transactions.map(t => t.type))].sort().map(type => `
+                            <option value="${escapeHTML(type)}"
+                                ${typeFilter === type ? "selected" : ""}>
+                                ${escapeHTML(getTransactionTypeLabel(type))}
+                            </option>
+                        `).join("")}
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="transaction-tournament-filter">Tournament</label>
+                    <select id="transaction-tournament-filter" name="tournament">
+                        <option value="all">All tournaments</option>
+                        ${state.tournaments.map(tournament => `
+                            <option value="${escapeHTML(tournament.id)}"
+                                ${tournamentFilter === tournament.id ? "selected" : ""}>
+                                ${escapeHTML(tournament.name)}
+                            </option>
+                        `).join("")}
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="transaction-game-filter">Game</label>
+                    <select id="transaction-game-filter" name="game">
+                        <option value="all">All games</option>
+                        ${availableGames.map(game => `
+                            <option value="${escapeHTML(game.id)}"
+                                ${gameFilter === game.id ? "selected" : ""}>
+                                Game ${game.gameNumber}
+                            </option>
+                        `).join("")}
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="transaction-date-from">From date</label>
+                    <input
+                        type="date"
+                        id="transaction-date-from"
+                        name="dateFrom"
+                        value="${escapeHTML(dateFromFilter)}">
+                </div>
+
+                <div class="form-group">
+                    <label for="transaction-date-to">To date</label>
+                    <input
+                        type="date"
+                        id="transaction-date-to"
+                        name="dateTo"
+                        value="${escapeHTML(dateToFilter)}">
+                </div>
+
+                <button type="submit">Apply Filters</button>
+
+                <button
+                    type="button"
+                    class="secondary-button"
+                    data-action="clear-transaction-filters">
+                    Clear Filters
+                </button>
+
+            </form>
+        </section>
+
+        <section class="content-section">
+            <h3>Transactions (${filteredTransactions.length})</h3>
+
+            ${filteredTransactions.length === 0 ? `
+                <p>No transactions found matching these filters.</p>
+            ` : `
+                <div class="transaction-list">
+
+                    ${filteredTransactions.map(transaction => {
+                        const game = transaction.gameId
+                            ? findGameByID(transaction.gameId)
+                            : null;
+
+                        const tournament = transaction.tournamentId
+                            ? findTournamentByID(transaction.tournamentId)
+                            : null;
+
+                        const gameDescription = game
+                            ? `${tournament?.name ?? "Unknown tournament"} – Game ${game.gameNumber}`
+                            : tournament
+                                ? tournament.name
+                                : "Not associated with a tournament";
+
+                        const date = transaction.createdAt
+                            ? new Date(transaction.createdAt).toLocaleString("en-GB")
+                            : "Unknown date";
+
+                        const isIncoming =
+                            Boolean(transaction.toPlayerId) ||
+                            transaction.type === "wallet-top-up" ||
+                            transaction.type === "initial-wallet-funding";
+
+                        const amountClass = isIncoming
+                            ? "positive-transaction"
+                            : "negative-transaction";
+
+                        const amountPrefix = isIncoming ? "+" : "-";
+
+                        return `
+                            <article class="transaction-card">
+
+                                <div class="transaction-info">
+                                    <h4>${escapeHTML(getTransactionTypeLabel(transaction.type))}</h4>
+                                    <p>${escapeHTML(getTransactionDetails(transaction))}</p>
+                                    <small>${escapeHTML(date)}</small>
+                                    <small>${escapeHTML(gameDescription)}</small>
+                                </div>
+
+                                <strong class="transaction-amount ${amountClass}">
+                                    ${amountPrefix}${formatMoney(transaction.amount)}
+                                </strong>
+
+                            </article>
+                        `;
+                    }).join("")}
+
+                </div>
+            `}
+        </section>
+    `;
+}
+
+//------------
 
 async function addPlayer(form) {
 
@@ -2285,7 +2588,7 @@ document.addEventListener("click", async event => {
             state.editingRoundNumber = Number(
                 actionButton.dataset.roundNumber
             );
-        render();
+            render();
         }
         else if (action === "cancel-edit-round") {
             state.editingRoundNumber = null;
@@ -2296,6 +2599,16 @@ document.addEventListener("click", async event => {
         }
         else if (action === "delete-tournament") {
             await deleteTournament(id);
+        }
+        else if (action === "clear-transaction-filters") {
+            state.transactionPlayerFilter = "all";
+            state.transactionTypeFilter = "all";
+            state.transactionTournamentFilter = "all";
+            state.transactionDateFromFilter = "";
+            state.transactionDateToFilter = "";
+            state.transactionGameFilter = "all";
+
+            renderTransactions();
         }
 
     } catch (error) {
@@ -2337,6 +2650,45 @@ document.addEventListener("submit", async event => {
         }
         else if (form.classList.contains("edit-player-form")) {
             await editPlayer(form);
+        }
+        else if (form.id === "transaction-filter-form") {
+
+            const dateFrom = form.elements.dateFrom.value;
+            const dateTo = form.elements.dateTo.value;
+
+            if (dateFrom && dateTo && dateFrom > dateTo) {
+                alert("The 'From' date cannot be later than the 'To' date.");
+                return;
+            }
+
+            state.transactionPlayerFilter = form.elements.player.value;
+            state.transactionTypeFilter = form.elements.type.value;
+            state.transactionTournamentFilter = form.elements.tournament.value;
+            state.transactionDateFromFilter = dateFrom;
+            state.transactionDateToFilter = dateTo;
+
+            const selectedGame = form.elements.game.value;
+
+            const selectedGameRecord = state.games.find(
+                game => game.id === selectedGame
+            );
+
+            if (
+                selectedGame !== "all" &&
+                (
+                    !selectedGameRecord ||
+                    (
+                        state.transactionTournamentFilter !== "all" &&
+                        selectedGameRecord.tournamentId !== state.transactionTournamentFilter
+                    )
+                )
+            ) {
+                state.transactionGameFilter = "all";
+            } else {
+                state.transactionGameFilter = selectedGame;
+            }
+
+            renderTransactions();
         }
 
     } catch (error) {
