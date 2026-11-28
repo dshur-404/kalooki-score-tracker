@@ -156,3 +156,52 @@ export function commitGameUpdate({
     });
 }
 
+
+// Delete games and optionally their parent tournament,
+// while saving reversed wallet balances atomically.
+export function commitDeletion({
+    players,
+    gameIds,
+    deleteTransactionIds,
+    tournamentId = null
+}) {
+
+    return new Promise((resolve, reject) => {
+
+        const transaction = database.transaction(
+            ["players", "games", "transactions", "tournaments"],
+            "readwrite"
+        );
+
+        const playerStore = transaction.objectStore("players");
+        const gameStore = transaction.objectStore("games");
+        const transactionStore = transaction.objectStore("transactions");
+        const tournamentStore = transaction.objectStore("tournaments");
+
+        // Save reversed wallet balances.
+        players.forEach(player => {
+            playerStore.put(player);
+        });
+
+        // Delete all selected games.
+        gameIds.forEach(id => {
+            gameStore.delete(id);
+        });
+
+        // Delete their associated financial transactions.
+        deleteTransactionIds.forEach(id => {
+            transactionStore.delete(id);
+        });
+
+        // Delete the tournament too, if requested.
+        if (tournamentId) {
+            tournamentStore.delete(tournamentId);
+        }
+
+        transaction.oncomplete = () => resolve();
+        transaction.onerror = () => reject(transaction.error);
+        transaction.onabort = () => reject(
+            transaction.error ?? new Error("Deletion transaction aborted.")
+        );
+    });
+}

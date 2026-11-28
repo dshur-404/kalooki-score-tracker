@@ -4,7 +4,8 @@ import {
     getAll,
     saveRecord,
     commitWalletUpdate,
-    commitGameUpdate
+    commitGameUpdate,
+    commitDeletion
 } from "./storage.js";
 
 
@@ -343,6 +344,53 @@ function renderPlayers() {
 
         </section>
 
+
+        <section class="content-section">
+
+            <h3>Withdraw Money from a Wallet</h3>
+
+            ${
+                sortedPlayers.length === 0
+                ? `<p class="empty-message">Add a player first.</p>`
+                : `
+                    <form id="withdrawal-form">
+
+                        <div class="form-group">
+                            <label for="withdrawal-player">Player</label>
+
+                            <select id="withdrawal-player" name="playerId" required>
+                                ${sortedPlayers.map(player => `
+                                    <option value="${escapeHTML(player.id)}">
+                                        ${escapeHTML(player.name)}
+                                    </option>
+                                `).join("")}
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="withdrawal-amount">Amount (£)</label>
+
+                            <input
+                                type="number"
+                                id="withdrawal-amount"
+                                name="amount"
+                                min="0.01"
+                                max="1000000"
+                                step="0.01"
+                                required>
+                        </div>
+
+                        <button type="submit" class="secondary-button">
+                            Withdraw Money
+                        </button>
+
+                    </form>
+                `
+            }
+
+        </section>
+
+
         <section class="content-section">
 
             <h3>Registered Players</h3>
@@ -520,6 +568,241 @@ async function topUpPlayer(form) {
 }
 
 
+async function withdrawFromPlayer(form) {
+
+    const formData = new FormData(form);
+
+    const player = findPlayerByID(formData.get("playerId"));
+    const amount = Number(formData.get("amount"));
+
+    if (!player || !Number.isFinite(amount) || amount <= 0) {
+        alert("Please enter a valid player and amount.");
+        return;
+    }
+
+    const amountPence = Math.round(amount * 100);
+
+    if (amountPence <= 0) {
+        alert("Please enter an amount of at least 1p.");
+        return;
+    }
+
+    if (amountPence > player.balance) {
+        alert(
+            `${player.name} does not have enough money to withdraw that amount.\n\n` +
+            `Requested: ${formatMoney(amountPence)}\n` +
+            `Available: ${formatMoney(player.balance)}`
+        );
+        return;
+    }
+
+    const updatedPlayer = {
+        ...player,
+        balance: player.balance - amountPence
+    };
+
+    const transaction = {
+        id: generateID(),
+        type: "wallet-withdrawal",
+        playerId: player.id,
+        amount: amountPence,
+        createdAt: new Date().toISOString()
+    };
+
+    await commitWalletUpdate(updatedPlayer, transaction);
+
+    state.players = state.players.map(p =>
+        p.id === player.id ? updatedPlayer : p
+    );
+
+    render();
+
+    alert(
+        `${formatMoney(amountPence)} withdrawn from ${player.name}'s wallet.`
+    );
+}
+
+
+async function reverseAndDeleteGames(gameIds, tournamentId = null) {
+
+    // Retrieve all transactions.
+    const allTransactions = await getAll("transactions");
+
+    // Only select transactions belonging to the games being deleted.
+    const gameTransactions = allTransactions.filter(
+        transaction => gameIds.includes(transaction.gameId)
+    );
+
+    // Make copies of all player records.
+    const updatedPlayers = state.players.map(player => ({
+        ...player
+    }));
+
+    const playerMap = new Map(
+        updatedPlayers.map(player => [player.id, player])
+    );
+
+    // Reverse every financial transaction.
+    for (const transaction of gameTransactions) {
+
+        const amount = Number(transaction.amount);
+
+        if (!Number.isInteger(amount) || amount < 0) {
+            alert("A game contains an invalid financial transaction. Deletion cancelled.");
+            return false;
+        }
+
+        // Money originally paid out by a player returns to them.
+        if (transaction.fromPlayerId) {
+
+            const player = playerMap.get(transaction.fromPlayerId);
+
+            if (!player) {
+                alert(
+                    `Cannot reverse a transaction: player ` +
+                    `${transaction.fromPlayerId} could not be found.`
+                );
+                return false;
+            }
+
+            player.balance += amount;
+        }
+
+        // Money originally received by a player is taken back.
+        if (transaction.toPlayerId) {
+
+            const player = playerMap.get(transaction.toPlayerId);
+
+            if (!player) {
+                alert(
+                    `Cannot reverse a transaction: player ` +
+                    `${transaction.toPlayerId} could not be found.`
+                );
+                return false;
+            }
+
+            player.balance -= amount;
+        }
+    }
+
+    // Check that no wallet would become negative.
+    const insufficientPlayer = updatedPlayers.find(
+        player => player.balance < 0
+    );
+
+    if (insufficientPlayer) {
+
+        alert(
+            `Cannot delete these games because reversing their transactions ` +
+            `would leave ${insufficientPlayer.name}'s wallet negative.\n\n` +
+            `Their balance after reversal would be ` +
+            `${formatMoney(insufficientPlayer.balance)}.\n\n` +
+            `This may be because they have already spent winnings from these games.`
+        );
+
+        return false;
+    }
+
+    // Identify the transactions to delete.
+    const deleteTransactionIds = gameTransactions.map(
+        transaction => transaction.id
+    );
+
+    // Save all wallet changes and deletions atomically.
+    await commitDeletion({
+        players: updatedPlayers,
+        gameIds,
+        deleteTransactionIds,
+        tournamentId
+    });
+
+    // Update application state after successful database save.
+    state.players = updatedPlayers;
+
+    state.games = state.games.filter(
+        game => !gameIds.includes(game.id)
+    );
+
+    if (tournamentId) {
+        state.tournaments = state.tournaments.filter(
+            tournament => tournament.id !== tournamentId
+        );
+    }
+
+    return true;
+}
+
+
+async function deleteGame(gameId) {
+
+    const game = findGameByID(gameId);
+
+    if (!game) {
+        alert("Game not found.");
+        return;
+    }
+
+    const confirmed = confirm(
+        `Are you sure you want to delete Game ${game.gameNumber}?\n\n` +
+        `All rounds, payments and pot contributions from this game will be reversed.`
+    );
+
+    if (!confirmed) return;
+
+    const success = await reverseAndDeleteGames([gameId]);
+
+    if (!success) return;
+
+    state.activeGameId = null;
+    state.view = "tournament";
+
+    render();
+
+    alert("Game deleted and all associated transactions reversed.");
+}
+
+
+async function deleteTournament(tournamentId) {
+
+    const tournament = findTournamentByID(tournamentId);
+
+    if (!tournament) {
+        alert("Tournament not found.");
+        return;
+    }
+
+    const tournamentGames = state.games.filter(
+        game => game.tournamentId === tournamentId
+    );
+
+    const confirmed = confirm(
+        `Are you sure you want to delete "${tournament.name}"?\n\n` +
+        `${tournamentGames.length} game(s) and all their rounds will be deleted.\n\n` +
+        `All associated game transactions will be reversed. ` +
+        `Wallet top-ups and withdrawals will be preserved.`
+    );
+
+    if (!confirmed) return;
+
+    const gameIds = tournamentGames.map(game => game.id);
+
+    const success = await reverseAndDeleteGames(
+        gameIds,
+        tournamentId
+    );
+
+    if (!success) return;
+
+    state.activeTournamentId = null;
+    state.activeGameId = null;
+    state.view = "home";
+
+    render();
+
+    alert("Tournament deleted and all associated game transactions reversed.");
+}
+
+
 // ==================================================
 // TOURNAMENT MANAGEMENT
 // ==================================================
@@ -659,6 +942,12 @@ function renderTournament() {
                 Created:
                 ${new Date(tournament.createdAt).toLocaleDateString("en-GB")}
             </p>
+            <button
+                class="secondary-button"
+                data-action="delete-tournament"
+                data-id="${escapeHTML(tournament.id)}">
+                Delete Tournament
+            </button>
 
         </section>
 
@@ -732,11 +1021,22 @@ function renderTournament() {
                             </small>
                         </div>
 
-                        <button
-                            data-action="open-game"
-                            data-id="${escapeHTML(game.id)}">
-                            Open
-                        </button>
+                        <div class="button-group">
+
+                            <button
+                                data-action="open-game"
+                                data-id="${escapeHTML(game.id)}">
+                                Open
+                            </button>
+
+                            <button
+                                class="secondary-button"
+                                data-action="delete-game"
+                                data-id="${escapeHTML(game.id)}">
+                                Delete
+                            </button>
+
+                        </div>
 
                     </article>
                 `).join("")
@@ -1307,6 +1607,7 @@ function renderRoundEditForm(game, players, round) {
 // SAVE ROUND AND CALCULATE FINANCES
 // ==================================================
 
+
 async function submitRound(form) {
 
     const game = findGameByID(form.dataset.gameId);
@@ -1324,7 +1625,6 @@ async function submitRound(form) {
     }
 
     const formData = new FormData(form);
-
     const winnerId = formData.get("winnerId");
     const allDown = formData.has("allDown");
 
@@ -1333,7 +1633,7 @@ async function submitRound(form) {
         return;
     }
 
-    // Collect and validate scores
+    // Collect and validate scores.
     const scores = {};
 
     for (const playerId of game.playerIds) {
@@ -1351,18 +1651,13 @@ async function submitRound(form) {
         }
 
         if (playerId === winnerId) {
-
             if (score !== 0) {
                 alert("The round winner must have a score of zero.");
                 return;
             }
-
         } else {
-
             if (score < 2 || score > 200) {
-                alert(
-                    "Every non-winning player must score between 2 and 200."
-                );
+                alert("Every non-winning player must score between 2 and 200.");
                 return;
             }
         }
@@ -1370,31 +1665,7 @@ async function submitRound(form) {
         scores[playerId] = score;
     }
 
-    for (const playerId of game.playerIds) {
-
-        const rawScore = formData.get(`score_${playerId}`);
-        const score = Number(rawScore);
-
-        if (
-            rawScore === null ||
-            rawScore.trim() === "" ||
-            !Number.isInteger(score) ||
-            score < 0
-        ) {
-            alert("Please enter a valid whole-number score for every player.");
-            return;
-        }
-
-        scores[playerId] = score;
-    }
-
-    // Winner must always score zero
-    if (scores[winnerId] !== 0) {
-        alert("The round winner must have a score of zero.");
-        return;
-    }
-
-    // Create copies of player records
+    // Create copies of player records.
     const updatedPlayers = game.playerIds.map(id => ({
         ...findPlayerByID(id)
     }));
@@ -1404,7 +1675,6 @@ async function submitRound(form) {
     );
 
     const winner = playerMap.get(winnerId);
-
     const paymentPerPlayer = allDown ? 100 : 50;
 
     let totalPotContribution = 0;
@@ -1412,14 +1682,13 @@ async function submitRound(form) {
 
     const transactions = [];
 
-    // Calculate payments from every non-winner
+    // Calculate payments from every non-winner.
     for (const playerId of game.playerIds) {
 
         if (playerId === winnerId) continue;
 
         const player = playerMap.get(playerId);
 
-        // Round 7 has no pot contributions
         const contribution = roundNumber === 7
             ? 0
             : getPotContribution(scores[playerId]);
@@ -1427,14 +1696,12 @@ async function submitRound(form) {
         const totalPayment = contribution + paymentPerPlayer;
 
         if (player.balance < totalPayment) {
-
             alert(
                 `${player.name} has insufficient funds. ` +
                 `They need ${formatMoney(totalPayment)}, ` +
                 `but only have ${formatMoney(player.balance)}. ` +
                 `Please top up their wallet before saving this round.`
             );
-
             return;
         }
 
@@ -1443,9 +1710,8 @@ async function submitRound(form) {
         totalPotContribution += contribution;
         totalWinnerPayments += paymentPerPlayer;
 
-        // Record pot contribution
+        // Record pot contribution.
         if (contribution > 0) {
-
             transactions.push({
                 id: generateID(),
                 type: "round-pot-contribution",
@@ -1459,7 +1725,7 @@ async function submitRound(form) {
             });
         }
 
-        // Record direct payment to winner
+        // Record direct payment to winner.
         transactions.push({
             id: generateID(),
             type: "round-winner-payment",
@@ -1473,10 +1739,10 @@ async function submitRound(form) {
         });
     }
 
-    // Winner receives the direct payments
+    // Winner receives direct payments.
     winner.balance += totalWinnerPayments;
 
-    // Create round record
+    // Create round record.
     const round = {
         roundNumber,
         scores,
@@ -1487,41 +1753,42 @@ async function submitRound(form) {
         createdAt: new Date().toISOString()
     };
 
+    // Create updated game, including the newly submitted round.
     const updatedGame = {
         ...game,
         rounds: [...game.rounds, round],
         potBalance: game.potBalance + totalPotContribution
     };
 
-    
+    // Complete the game after round seven.
     if (roundNumber === 7) {
-        // Calculate each player's cumulative score across all seven rounds.
+
         const totals = {};
 
+        // IMPORTANT: Include all seven rounds.
         game.playerIds.forEach(playerId => {
-            totals[playerId] = game.rounds.reduce(
+            totals[playerId] = updatedGame.rounds.reduce(
                 (total, round) => total + (round.scores[playerId] ?? 0),
                 0
             );
         });
 
-        // Find everyone with the lowest cumulative score.
         const lowestScore = Math.min(...Object.values(totals));
 
-        // Filtering game.playerIds preserves tournament player order.
         const tiedPlayerIds = game.playerIds.filter(
             playerId => totals[playerId] === lowestScore
         );
 
         const payoutTime = new Date().toISOString();
-        const potAmount = game.potBalance;
+        const potAmount = updatedGame.potBalance;
 
         if (tiedPlayerIds.length === 1) {
-            // One winner receives the entire pot.
-            const winnerId = tiedPlayerIds[0];
-            const winner = players.find(player => player.id === winnerId);
 
-            winner.balance += potAmount;
+            // One winner receives the entire pot.
+            const gameWinnerId = tiedPlayerIds[0];
+            const gameWinner = playerMap.get(gameWinnerId);
+
+            gameWinner.balance += potAmount;
 
             if (potAmount > 0) {
                 transactions.push({
@@ -1530,28 +1797,29 @@ async function submitRound(form) {
                     gameId: game.id,
                     tournamentId: game.tournamentId,
                     fromPlayerId: null,
-                    toPlayerId: winnerId,
+                    toPlayerId: gameWinnerId,
                     amount: potAmount,
                     createdAt: payoutTime
                 });
             }
 
-            game.winnerId = winnerId;
-            game.tiedPlayerIds = [];
+            updatedGame.winnerId = gameWinnerId;
+            updatedGame.tiedPlayerIds = [];
 
         } else {
-            // Multiple winners split the pot.
-            const share = Math.floor(potAmount / tiedPlayerIds.length);
+
+            // Split the pot between tied players.
+            const share = Math.floor(
+                potAmount / tiedPlayerIds.length
+            );
+
             const remainder = potAmount % tiedPlayerIds.length;
 
             tiedPlayerIds.forEach((playerId, index) => {
-                // The first players in tournament order receive any spare pennies.
+
                 const amount = share + (index < remainder ? 1 : 0);
 
-                const player = players.find(
-                    player => player.id === playerId
-                );
-
+                const player = playerMap.get(playerId);
                 player.balance += amount;
 
                 if (amount > 0) {
@@ -1568,25 +1836,23 @@ async function submitRound(form) {
                 }
             });
 
-            game.winnerId = null;
-            game.tiedPlayerIds = [...tiedPlayerIds];
+            updatedGame.winnerId = null;
+            updatedGame.tiedPlayerIds = [...tiedPlayerIds];
         }
 
-        // The pot has now been completely distributed.
-        game.potBalance = 0;
-        game.status = "completed";
-        game.completedAt = payoutTime;
+        updatedGame.potBalance = 0;
+        updatedGame.status = "completed";
+        updatedGame.completedAt = payoutTime;
     }
 
-
-    // Save everything in one database transaction
+    // Save everything in one database transaction.
     await commitGameUpdate({
         players: updatedPlayers,
         game: updatedGame,
         transactions
     });
 
-    // Update application state only after successful database save
+    // Update application state after successful database save.
     state.players = state.players.map(player =>
         playerMap.get(player.id) ?? player
     );
@@ -1596,8 +1862,8 @@ async function submitRound(form) {
     );
 
     render();
-
 }
+
 
 
 async function editRound(form) {
@@ -1990,55 +2256,46 @@ document.addEventListener("click", async event => {
     try {
 
         if (action === "open-tournament") {
-
             state.activeTournamentId = id;
             state.view = "tournament";
             render();
         }
-
         else if (action === "start-game") {
-
             await startGame(id);
         }
-
         else if (action === "open-game") {
-
             state.activeGameId = id;
             state.view = "game";
             render();
         }
-
         else if (action === "back-to-tournament") {
-
             state.activeTournamentId = id;
             state.view = "tournament";
             render();
         }
-
         else if (action === "edit-player") {
-
             state.editingPlayerId = id;
             render();
         }
-
         else if (action === "cancel-edit") {
-
             state.editingPlayerId = null;
             render();
         }
         else if (action === "edit-round") {
-
             state.editingRoundNumber = Number(
                 actionButton.dataset.roundNumber
             );
-
         render();
         }
         else if (action === "cancel-edit-round") {
-
             state.editingRoundNumber = null;
-
             render();
+        }
+        else if (action === "delete-game") {
+            await deleteGame(id);
+        }
+        else if (action === "delete-tournament") {
+            await deleteTournament(id);
         }
 
     } catch (error) {
@@ -2063,6 +2320,9 @@ document.addEventListener("submit", async event => {
 
         else if (form.id === "top-up-form") {
             await topUpPlayer(form);
+        }
+        else if (form.id === "withdrawal-form") {
+            await withdrawFromPlayer(form);
         }
 
         else if (form.id === "new-tournament-form") {
