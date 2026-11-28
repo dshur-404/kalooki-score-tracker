@@ -1,11 +1,13 @@
 
 const DATABASE_NAME = "KalookiScoreTracker";
-const DATABASE_VERSION = 1;
+const DATABASE_VERSION = 2;
 
 let database;
 
-// Open the database
+
+// Open database
 export function openDatabase() {
+
     return new Promise((resolve, reject) => {
 
         const request = indexedDB.open(
@@ -13,17 +15,33 @@ export function openDatabase() {
             DATABASE_VERSION
         );
 
-        // Create the database structure if necessary
         request.onupgradeneeded = event => {
+
             const db = event.target.result;
 
-            db.createObjectStore("players", {
-                keyPath: "id"
-            });
+            if (!db.objectStoreNames.contains("players")) {
+                db.createObjectStore("players", {
+                    keyPath: "id"
+                });
+            }
 
-            db.createObjectStore("tournaments", {
-                keyPath: "id"
-            });
+            if (!db.objectStoreNames.contains("tournaments")) {
+                db.createObjectStore("tournaments", {
+                    keyPath: "id"
+                });
+            }
+
+            if (!db.objectStoreNames.contains("games")) {
+                db.createObjectStore("games", {
+                    keyPath: "id"
+                });
+            }
+
+            if (!db.objectStoreNames.contains("transactions")) {
+                db.createObjectStore("transactions", {
+                    keyPath: "id"
+                });
+            }
         };
 
         request.onsuccess = event => {
@@ -31,15 +49,14 @@ export function openDatabase() {
             resolve(database);
         };
 
-        request.onerror = () => {
-            reject(request.error);
-        };
+        request.onerror = () => reject(request.error);
     });
 }
 
 
-// Retrieve all records from a database store
+// Retrieve all records from a store
 export function getAll(storeName) {
+
     return new Promise((resolve, reject) => {
 
         const transaction = database.transaction(
@@ -56,8 +73,9 @@ export function getAll(storeName) {
 }
 
 
-// Save or update a record
+// Save one record
 export function saveRecord(storeName, record) {
+
     return new Promise((resolve, reject) => {
 
         const transaction = database.transaction(
@@ -65,11 +83,76 @@ export function saveRecord(storeName, record) {
             "readwrite"
         );
 
-        const store = transaction.objectStore(storeName);
-        store.put(record);
+        transaction.objectStore(storeName).put(record);
 
         transaction.oncomplete = () => resolve();
         transaction.onerror = () => reject(transaction.error);
         transaction.onabort = () => reject(transaction.error);
     });
 }
+
+
+// Save wallet changes and their transaction record atomically
+export function commitWalletUpdate(player, transactionRecord) {
+
+    return new Promise((resolve, reject) => {
+
+        const transaction = database.transaction(
+            ["players", "transactions"],
+            "readwrite"
+        );
+
+        transaction.objectStore("players").put(player);
+        transaction.objectStore("transactions").put(transactionRecord);
+
+        transaction.oncomplete = () => resolve();
+        transaction.onerror = () => reject(transaction.error);
+        transaction.onabort = () => reject(transaction.error);
+    });
+}
+
+
+// Save a game, player balances and transactions atomically
+
+export function commitGameUpdate({
+    players,
+    game,
+    transactions,
+    deleteTransactionIds = []
+}) {
+
+    return new Promise((resolve, reject) => {
+
+        const transaction = database.transaction(
+            ["players", "games", "transactions"],
+            "readwrite"
+        );
+
+        const playerStore = transaction.objectStore("players");
+        const gameStore = transaction.objectStore("games");
+        const transactionStore = transaction.objectStore("transactions");
+
+        // Remove old transactions that are being replaced
+        deleteTransactionIds.forEach(id => {
+            transactionStore.delete(id);
+        });
+
+        // Save updated player wallets
+        players.forEach(player => {
+            playerStore.put(player);
+        });
+
+        // Save updated game
+        gameStore.put(game);
+
+        // Save replacement transactions
+        transactions.forEach(record => {
+            transactionStore.put(record);
+        });
+
+        transaction.oncomplete = () => resolve();
+        transaction.onerror = () => reject(transaction.error);
+        transaction.onabort = () => reject(transaction.error);
+    });
+}
+

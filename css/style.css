@@ -395,3 +395,228 @@ footer {
     }
 
 }
+
+
+/* --------------------------------------------------
+   GAME SCREEN
+-------------------------------------------------- */
+
+.game-pot {
+    background-color: #263c35;
+    color: white;
+    padding: 25px;
+    border-radius: 10px;
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.game-pot p {
+    margin: 0;
+    color: #d4ddd8;
+}
+
+.game-pot h2 {
+    font-size: 2.5rem;
+    margin: 10px 0;
+}
+
+.game-pot small {
+    color: #d4ddd8;
+}
+
+
+/* --------------------------------------------------
+   SCOREBOARD
+-------------------------------------------------- */
+
+.table-wrapper {
+    overflow-x: auto;
+}
+
+.score-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.score-table th,
+.score-table td {
+    padding: 14px;
+    border-bottom: 1px solid #e5e9e7;
+}
+
+.score-table th {
+    background-color: #f4f5f7;
+    color: #263c35;
+}
+
+.score-table td:last-child {
+    font-weight: bold;
+}
+
+
+/* --------------------------------------------------
+   ROUND HISTORY
+-------------------------------------------------- */
+
+.round-card {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    padding: 16px;
+    background-color: #f4f5f7;
+    border-radius: 8px;
+    margin-bottom: 12px;
+}
+
+.round-card h4 {
+    margin: 0 0 8px;
+    color: #263c35;
+}
+
+.round-card p {
+    margin: 0 0 5px;
+}
+
+.round-card small {
+    display: block;
+    color: #666666;
+    margin-top: 4px;
+}
+
+
+/* --------------------------------------------------
+   ROUND ENTRY
+-------------------------------------------------- */
+
+.round-entry {
+    background-color: #f8f9f8;
+    padding: 22px;
+    border-radius: 10px;
+}
+
+.score-input-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 15px;
+}
+
+.checkbox-option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 22px;
+    cursor: pointer;
+}
+
+.checkbox-option input {
+    width: 18px;
+    height: 18px;
+    accent-color: #263c35;
+}
+
+.tie-message,
+.completed-message {
+    padding: 20px;
+    border-radius: 8px;
+    background-color: #f4f5f7;
+}
+
+
+/* --------------------------------------------------
+   SELECT INPUTS
+-------------------------------------------------- */
+
+select {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #cccccc;
+    border-radius: 6px;
+    background-color: white;
+}
+
+
+/* --------------------------------------------------
+   MOBILE GAME LAYOUT
+-------------------------------------------------- */
+
+@media (max-width: 650px) {
+
+    .score-input-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .round-card {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .game-pot h2 {
+        font-size: 2rem;
+    }
+
+}
+
+.round-history-card {
+    display: block;
+}
+
+.round-history-card .table-wrapper {
+    margin-top: 15px;
+}
+
+.round-history-card .score-table th,
+.round-history-card .score-table td {
+    white-space: nowrap;
+}
+
+.round-actions {
+    margin-top: 15px;
+}
+
+.secondary-button {
+    background-color: #e5e9e7;
+    color: #263c35;
+    margin-left: 8px;
+}
+
+.secondary-button:hover {
+    background-color: #d4ddd8;
+}
+
+.round-history-card .round-entry {
+    margin-top: 20px;
+}
+
+.round-title {
+    font-weight: 700;
+}
+
+.round-title-1 {
+    color: #d64545;
+}
+
+.round-title-2 {
+    color: #e67e22;
+}
+
+.round-title-3 {
+    color: #c49b13;
+}
+
+.round-title-4 {
+    color: #328653;
+}
+
+.round-title-5 {
+    color: #347bb8;
+}
+
+.round-title-6 {
+    color: #5555a8;
+}
+
+.round-title-7 {
+    color: #9060b5;
+}
