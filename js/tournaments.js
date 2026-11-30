@@ -173,7 +173,7 @@ export function renderAllTournaments() {
     app.innerHTML = `
         <section class="page-heading">
             <h2>All Tournaments</h2>
-            <p>View and manage all your saved tournaments.</p>
+            <p>View and manage all tournaments.</p>
         </section>
 
         <section class="content-section">

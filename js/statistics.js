@@ -106,7 +106,7 @@ export async function renderStatistics() {
     app.innerHTML = `
         <section class="page-heading">
             <h2>Statistics</h2>
-            <p>See how everyone is performing across your games.</p>
+            <p>Track performance across all rounds, games and tournaments.</p>
         </section>
 
         <section class="content-section">

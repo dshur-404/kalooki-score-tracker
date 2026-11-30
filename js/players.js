@@ -27,7 +27,7 @@ export function renderPlayers() {
     app.innerHTML = `
         <section class="page-heading">
             <h2>Player Management</h2>
-            <p>Manage player profiles and wallet balances.</p>
+            <p>Manage players and their wallets.p>
         </section>
 
         <section class="content-section">

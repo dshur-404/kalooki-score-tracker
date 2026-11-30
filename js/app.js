@@ -158,7 +158,6 @@ function renderHome() {
     app.innerHTML = `
         <section class="page-heading">
             <h2>Overview</h2>
-            <p>Welcome to your card game tracker.</p>
         </section>
 
         <section class="summary-grid">
@@ -169,12 +168,12 @@ function renderHome() {
             </article>
 
             <article class="summary-card">
-                <h3>Saved Tournaments</h3>
+                <h3>Tournaments</h3>
                 <p class="summary-number">${state.tournaments.length}</p>
             </article>
 
             <article class="summary-card">
-                <h3>Total Games</h3>
+                <h3>Games Played</h3>
                 <p class="summary-number">${state.games.length}</p>
             </article>
 
