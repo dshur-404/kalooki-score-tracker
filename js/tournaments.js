@@ -122,6 +122,119 @@ export async function createTournament(form) {
 }
 
 
+function getLastPlayedTimestamp(tournamentId) {
+
+    const tournamentGames = state.games.filter(
+        game => game.tournamentId === tournamentId
+    );
+
+    const timestamps = tournamentGames.flatMap(game => [
+        game.startedAt,
+        game.completedAt,
+        ...(game.rounds ?? []).map(round => round.createdAt)
+    ]);
+
+    const validTimestamps = timestamps
+        .map(timestamp => Date.parse(timestamp))
+        .filter(timestamp => Number.isFinite(timestamp));
+
+    return validTimestamps.length > 0
+        ? Math.max(...validTimestamps)
+        : null;
+}
+
+
+export function getSortedTournaments() {
+
+    return [...state.tournaments].sort((a, b) => {
+
+        const aLastPlayed = getLastPlayedTimestamp(a.id);
+        const bLastPlayed = getLastPlayedTimestamp(b.id);
+
+        // Tournaments that have been played come first
+        if (aLastPlayed !== null && bLastPlayed === null) return -1;
+        if (aLastPlayed === null && bLastPlayed !== null) return 1;
+
+        // If both have been played, sort by latest activity
+        if (aLastPlayed !== null && bLastPlayed !== null) {
+            return bLastPlayed - aLastPlayed;
+        }
+
+        // If neither has been played, sort by creation date
+        return Date.parse(b.createdAt) - Date.parse(a.createdAt);
+    });
+}
+
+
+export function renderAllTournaments() {
+
+    const sortedTournaments = getSortedTournaments();
+
+    app.innerHTML = `
+        <section class="page-heading">
+            <h2>All Tournaments</h2>
+            <p>View and manage all your saved tournaments.</p>
+        </section>
+
+        <section class="content-section">
+
+            <div class="section-heading">
+                <h3>${sortedTournaments.length} Saved Tournaments</h3>
+
+                <button data-view="new-tournament">
+                    + New Tournament
+                </button>
+            </div>
+
+            ${
+                sortedTournaments.length === 0
+                ? `<p class="empty-message">
+                    You haven't created any tournaments yet.
+                   </p>`
+                : sortedTournaments.map(tournament => {
+
+                    const gameCount = state.games.filter(
+                        game => game.tournamentId === tournament.id
+                    ).length;
+
+                    const names = tournament.playerIds.map(
+                        id => findPlayerByID(id)?.name ?? "Unknown player"
+                    );
+
+                    const lastPlayed = getLastPlayedTimestamp(tournament.id);
+
+                    return `
+                        <article class="tournament-card">
+
+                            <div>
+                                <h4>${escapeHTML(tournament.name)}</h4>
+                                <p>${names.map(escapeHTML).join(", ")}</p>
+                                <small>
+                                    ${gameCount} games played
+                                    ${
+                                        lastPlayed !== null
+                                        ? ` · Last played ${new Date(lastPlayed).toLocaleDateString("en-GB")}`
+                                        : " · Not played yet"
+                                    }
+                                </small>
+                            </div>
+
+                            <button
+                                data-action="open-tournament"
+                                data-id="${escapeHTML(tournament.id)}">
+                                Open
+                            </button>
+
+                        </article>
+                    `;
+                }).join("")
+            }
+
+        </section>
+    `;
+}
+
+
 export function renderTournament() {
 
     const tournament = findTournamentByID(state.activeTournamentId);

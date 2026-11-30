@@ -189,9 +189,12 @@ export function renderGame() {
                     </thead>
 
                     <tbody>
-                        ${scoreboard.map(entry => `
+                        ${scoreboard.map((entry, index) => `
                             <tr>
-                                <td>${escapeHTML(entry.player.name)}</td>
+                                <td>
+                                    ${escapeHTML(entry.player.name)}
+                                    ${index === 0 && game.status === "in-progress" && game.rounds.length > 0 ? "⭐" : ""}
+                                </td>
                                 <td>${entry.total}</td>
                                 <td>${formatMoney(entry.player.balance)}</td>
                             </tr>

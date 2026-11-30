@@ -27,7 +27,9 @@ import {
 import {
     renderNewTournament,
     createTournament,
-    renderTournament
+    renderTournament,
+    renderAllTournaments,
+    getSortedTournaments
 } from "./tournaments.js";
 
 import {
@@ -43,6 +45,9 @@ import {
     deleteTournament
 } from "./finances.js";
 
+import {
+    renderStatistics
+} from "./statistics.js";
 
 
 // ==================================================
@@ -72,16 +77,38 @@ async function refreshData() {
 // NAVIGATION
 // ==================================================
 
+function updateNavigation() {
+
+    document.querySelectorAll(".main-nav button").forEach(button => {
+
+        button.classList.toggle(
+            "active",
+            button.dataset.view === state.view
+        );
+
+    });
+
+}
+
 function render() {
+
+    updateNavigation();
 
     switch (state.view) {
 
         case "home":
             renderHome();
             break;
+        case "tournaments":
+            renderAllTournaments();
+            break;
 
         case "players":
             renderPlayers();
+            break;
+
+        case "statistics":
+            renderStatistics();
             break;
 
         case "new-tournament":
@@ -111,10 +138,22 @@ setRenderFunction(render);
 // HOME SCREEN
 // ==================================================
 
+
 function renderHome() {
 
-    const recentTournaments = [...state.tournaments]
-        .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    const mostRecentTournament = getSortedTournaments()[0];
+
+    const gameCount = mostRecentTournament
+        ? state.games.filter(
+            game => game.tournamentId === mostRecentTournament.id
+        ).length
+        : 0;
+
+    const names = mostRecentTournament
+        ? mostRecentTournament.playerIds.map(
+            id => findPlayerByID(id)?.name ?? "Unknown player"
+        )
+        : [];
 
     app.innerHTML = `
         <section class="page-heading">
@@ -144,64 +183,45 @@ function renderHome() {
         <section class="content-section">
 
             <div class="section-heading">
-                <h3>Your Tournaments</h3>
+                <h3>Most Recent Tournament</h3>
 
-                <button data-view="new-tournament">
-                    + New Tournament
+                <button data-view="tournaments">
+                    View All Tournaments
                 </button>
             </div>
 
             ${
-                recentTournaments.length === 0
-                ? `<p class="empty-message">
-                    You haven't created any tournaments yet.
-                   </p>`
-                : recentTournaments.map(tournament => {
+                !mostRecentTournament
+                ? `
+                    <p class="empty-message">
+                        You haven't created any tournaments yet.
+                    </p>
+                `
+                : `
+                    <article class="tournament-card">
 
-                    const gameCount = state.games.filter(
-                        game => game.tournamentId === tournament.id
-                    ).length;
+                        <div>
+                            <h4>${escapeHTML(mostRecentTournament.name)}</h4>
+                            <p>${names.map(escapeHTML).join(", ")}</p>
+                            <small>
+                                ${gameCount} games played
+                            </small>
+                        </div>
 
-                    const names = tournament.playerIds.map(
-                        id => findPlayerByID(id)?.name ?? "Unknown player"
-                    );
+                        <button
+                            data-action="open-tournament"
+                            data-id="${escapeHTML(mostRecentTournament.id)}">
+                            Open
+                        </button>
 
-                    return `
-                        <article class="tournament-card">
-
-                            <div>
-                                <h4>${escapeHTML(tournament.name)}</h4>
-                                <p>${names.map(escapeHTML).join(", ")}</p>
-                                <small>
-                                    ${gameCount} games played
-                                </small>
-                            </div>
-
-                            <button
-                                data-action="open-tournament"
-                                data-id="${escapeHTML(tournament.id)}">
-                                Open
-                            </button>
-
-                        </article>
-                    `;
-                }).join("")
+                    </article>
+                `
             }
-
-        </section>
-
-        <section class="content-section">
-
-            <h3>Quick Actions</h3>
-
-            <div class="quick-actions">
-                <button data-view="players">Manage Players</button>
-                <button data-view="new-tournament">Create Tournament</button>
-            </div>
 
         </section>
     `;
 }
+
 
 
 
@@ -373,6 +393,14 @@ document.addEventListener("submit", async event => {
 
 document.addEventListener("change", event => {
 
+    // Statistics tournament filter
+    if (event.target.id === "statistics-tournament-filter") {
+
+        state.statisticsTournamentFilter = event.target.value;
+        renderStatistics();
+        return;
+    }
+
     if (event.target.id !== "round-winner") return;
 
     const form = event.target.closest("form");
@@ -435,3 +463,4 @@ async function startApplication() {
 }
 
 startApplication();
+
