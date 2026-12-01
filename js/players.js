@@ -149,7 +149,7 @@ export function renderPlayers() {
                                 required>
                         </div>
 
-                        <button type="submit" class="secondary-button">
+                        <button type="submit" class="primary-button">
                             Withdraw Money
                         </button>
 
