@@ -210,7 +210,7 @@ export function renderAllTournaments() {
                                 <h4>${escapeHTML(tournament.name)}</h4>
                                 <p>${names.map(escapeHTML).join(", ")}</p>
                                 <small>
-                                    ${gameCount} games played
+                                    ${gameCount} ${gameCount === 1 ? "game" : "games"} played
                                     ${
                                         lastPlayed !== null
                                         ? ` · Last played ${new Date(lastPlayed).toLocaleDateString("en-GB")}`
@@ -252,6 +252,11 @@ export function renderTournament() {
     const tournamentGames = state.games
         .filter(game => game.tournamentId === tournament.id)
         .sort((a, b) => a.gameNumber - b.gameNumber);
+
+    const latestGame = tournamentGames[tournamentGames.length - 1];
+
+    const canStartNewGame =
+        !latestGame || latestGame.status === "completed";
 
     app.innerHTML = `
         <section class="page-heading">
@@ -314,10 +319,21 @@ export function renderTournament() {
                 <h3>Games (${tournamentGames.length})</h3>
 
                 <button
+                    class="primary-button"
                     data-action="start-game"
-                    data-id="${escapeHTML(tournament.id)}">
-                    + Start New Game
+                    data-id="${escapeHTML(tournament.id)}"
+                    ${!canStartNewGame ? "disabled" : ""}
+                >
+                    Start New Game
                 </button>
+
+                ${
+                    !canStartNewGame
+                    ? `<p class="form-hint">
+                        Complete Game ${latestGame.gameNumber} before starting another.
+                    </p>`
+                    : ""
+                }
             </div>
 
             ${

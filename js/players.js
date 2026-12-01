@@ -29,7 +29,7 @@ export function renderPlayers() {
     app.innerHTML = `
         <section class="page-heading">
             <h2>Player Management</h2>
-            <p>Manage players and their wallets.p>
+            <p>Manage players and their wallets.</p>
         </section>
 
         <section class="content-section">
@@ -57,7 +57,7 @@ export function renderPlayers() {
                         min="0"
                         max="1000000"
                         step="0.01"
-                        value="10.00"
+                        value="5.00"
                         required>
                 </div>
 

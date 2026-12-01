@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap');
 
 /* --------------------------------------------------
    GENERAL STYLING
@@ -8,7 +9,8 @@
 }
 
 body {
-    font-family: Arial, sans-serif;
+    font-family: 'Manrope', sans-serif;
+    font-weight: 400;
     margin: 0;
     background-color: #f4f5f7;
     color: #333333;
@@ -44,6 +46,13 @@ input:focus-visible {
     color: #263c35;
 }
 
+h1, h2, h3, h4 {
+    font-weight: 600;
+}
+
+.form-group label {
+    font-weight: 600;
+}
 
 /* --------------------------------------------------
    HEADER
@@ -361,8 +370,9 @@ footer {
 @media (max-width: 650px) {
 
     main {
-        margin: 15px;
-        padding: 18px;
+        margin: 10px;
+        padding: 16px;
+        border-radius: 8px;
     }
 
     .site-header {
@@ -385,13 +395,18 @@ footer {
     }
 
     .main-nav {
-        flex-direction: column;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 8px;
-        row-gap: 12px;
+        margin: 12px 15px;
+        padding: 0;
     }
 
     .main-nav button {
         width: 100%;
+        min-height: 46px;
+        padding: 10px 8px;
+        font-size: 0.9rem;
     }
 
 }
@@ -578,7 +593,6 @@ select {
 .secondary-button {
     background-color: #e5e9e7;
     color: #263c35;
-    margin-left: 8px;
 }
 
 .secondary-button:hover {
@@ -594,31 +608,31 @@ select {
 }
 
 .round-title-1 {
-    color: #d64545;
+    color: #263c35;
 }
 
 .round-title-2 {
-    color: #e67e22;
+    color: #263c35;
 }
 
 .round-title-3 {
-    color: #c49b13;
+    color: #263c35;
 }
 
 .round-title-4 {
-    color: #328653;
+    color: #263c35;
 }
 
 .round-title-5 {
-    color: #347bb8;
+    color: #263c35;
 }
 
 .round-title-6 {
-    color: #5555a8;
+    color: #263c35;
 }
 
 .round-title-7 {
-    color: #9060b5;
+    color: #263c35;
 }
 
 .filter-form {
@@ -707,4 +721,177 @@ select {
 
 .main-nav button.active:hover {
     background-color: #3d5c50;
+}
+
+button:disabled {
+    background-color: #ccc;
+    color: #666;
+    cursor: not-allowed;
+    opacity: 0.7;
+}
+
+/* --------------------------------------------------
+   MOBILE TABLE IMPROVEMENTS
+-------------------------------------------------- */
+
+.table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.score-table {
+    min-width: 450px;
+}
+
+.round-history-card .score-table {
+    min-width: 650px;
+}
+
+/* --------------------------------------------------
+   MOBILE FORM IMPROVEMENTS
+-------------------------------------------------- */
+
+@media (max-width: 650px) {
+
+    .round-entry {
+        padding: 16px;
+    }
+
+    .form-group {
+        margin-bottom: 18px;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    select {
+        min-height: 48px;
+        font-size: 16px;
+    }
+
+    .round-entry button {
+        width: 100%;
+        min-height: 48px;
+    }
+
+    .checkbox-option {
+        min-height: 44px;
+    }
+}
+
+@media (max-width: 650px) {
+
+    .round-actions button {
+        min-height: 44px;
+        padding: 10px 18px;
+    }
+
+}
+
+
+
+/* COLLAPSIBLE ROUND SUMMARIES */
+
+.round-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    list-style: none;
+    gap: 12px;
+}
+
+.round-summary::-webkit-details-marker {
+    display: none;
+}
+
+.round-summary::after {
+    content: "⌄";
+    font-size: 1.4rem;
+    line-height: 1;
+    flex-shrink: 0;
+    transition: transform 0.2s ease;
+}
+
+/* COLLAPSIBLE ROUND SUMMARIES */
+
+.round-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    list-style: none;
+    gap: 12px;
+}
+
+.round-summary::-webkit-details-marker {
+    display: none;
+}
+
+.round-summary::after {
+    content: "";
+    width: 9px;
+    height: 9px;
+    border-right: 2px solid #666;
+    border-bottom: 2px solid #666;
+    transform: rotate(45deg);
+    transition: transform 0.2s ease;
+    flex-shrink: 0;
+    margin-right: 4px;
+    margin-top: -5px;
+}
+
+.round-history-card[open] .round-summary::after {
+    transform: rotate(225deg);
+    margin-top: 5px;
+}
+
+.round-summary h4 {
+    margin-top: 0;
+    margin-bottom: 8px;
+}
+
+.round-summary p {
+    margin-bottom: 0;
+}
+
+.round-history-card > small {
+    display: block;
+    margin-top: 16px;
+}
+
+/* TOURNAMENT GAME BUTTONS */
+
+.tournament-card .button-group {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+    flex-shrink: 0;
+}
+
+.tournament-card .button-group button {
+    width: 100px;
+    min-width: 100px;
+    margin: 0;
+    box-sizing: border-box;
+}
+
+/* STACK BUTTONS ON SMALL SCREENS */
+
+@media (max-width: 650px) {
+
+    .tournament-card .button-group {
+        flex-direction: column;
+        align-items: stretch;
+        width: 100px;
+    }
+
+    .tournament-card .button-group button {
+        width: 100%;
+        min-width: 0;
+        margin: 0;
+    }
+
 }

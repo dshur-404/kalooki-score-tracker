@@ -20,13 +20,13 @@ export const state = {
 export const app = document.getElementById("app");
 
 export const ROUND_TITLES = [
-    "Red",
-    "Orange",
-    "Yellow",
-    "Green",
-    "Blue",
-    "Indigo",
-    "Violet"
+    "Set of 3 & Run of 3 (S3R3)",
+    "Two Sets of 3 (2S3)",
+    "Two Runs of 3 (2R3)",
+    "Set of 4 & Run of 4 (S4R4)",
+    "Two Sets of 4 (2S4)",
+    "Two Runs of 4 (2R4)",
+    "Kalooki (All-down)"
 ];
 
 // Allows other modules to trigger a re-render

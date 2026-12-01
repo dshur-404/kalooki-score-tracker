@@ -30,10 +30,17 @@ function calculatePlayerStatistics(player, games, tournaments, transactions) {
         game.tiedPlayerIds?.includes(player.id)
     ).length;
 
+    let roundsPlayed = 0;
     let roundWins = 0;
     let allDownWins = 0;
 
     for (const game of games) {
+
+        if (!game.playerIds.includes(player.id)) {
+            continue;
+        }
+
+        roundsPlayed += game.rounds.length;
 
         for (const round of game.rounds) {
 
@@ -84,14 +91,18 @@ function calculatePlayerStatistics(player, games, tournaments, transactions) {
         ? (gamesWon / completedGames.length) * 100
         : 0;
 
+    const roundWinPercentage = roundsPlayed > 0
+        ? (roundWins / roundsPlayed) * 100
+        : 0;
+
     return {
         player,
+        roundsPlayed,
+        roundWins,
+        roundWinPercentage,
+        allDownWins,
         gamesPlayed: completedGames.length,
         gamesWon,
-        winPercentage,
-        roundWins,
-        allDownWins,
-        tournamentsPlayed,
         netGain
     };
 }
@@ -163,11 +174,11 @@ export async function renderStatistics() {
             )
         );
 
-        // Rank by games won, then win percentage, then net gain.
+        // Rank by round wins, then round win percentage, then games won.
         statistics.sort((a, b) =>
-            b.gamesWon - a.gamesWon ||
-            b.winPercentage - a.winPercentage ||
-            b.netGain - a.netGain
+            b.roundWins - a.roundWins ||
+            b.roundWinPercentage - a.roundWinPercentage ||
+            b.gamesWon - a.gamesWon
         );
 
         const completedGames = relevantGames.filter(
@@ -276,40 +287,38 @@ export async function renderStatistics() {
 
                                 <thead>
                                     <tr>
-                                        <th>Rank</th>
                                         <th>Player</th>
-                                        <th>Games Played</th>
-                                        <th>Games Won</th>
-                                        <th>Game Win %</th>
-                                        <th>Round wins</th>
+                                        <th>Rounds played</th>
+                                        <th>Rounds won</th>
+                                        <th>Round win %</th>
                                         <th>All-down wins</th>
+                                        <th>Games played</th>
+                                        <th>Games won</th>
                                         <th>Net gain/loss</th>
                                     </tr>
                                 </thead>
 
                                 <tbody>
 
-                                    ${statistics.map((stats, index) => `
+                                    ${statistics.map(stats => `
                                         <tr>
-                                            <td>${index + 1}</td>
-
                                             <td>
                                                 <strong>
                                                     ${escapeHTML(stats.player.name)}
                                                 </strong>
                                             </td>
 
-                                            <td>${stats.gamesPlayed}</td>
-
-                                            <td>${stats.gamesWon}</td>
-
-                                            <td>
-                                                ${stats.winPercentage.toFixed(1)}%
-                                            </td>
+                                            <td>${stats.roundsPlayed}</td>
 
                                             <td>${stats.roundWins}</td>
 
+                                            <td>${stats.roundWinPercentage.toFixed(1)}%</td>
+
                                             <td>${stats.allDownWins}</td>
+
+                                            <td>${stats.gamesPlayed}</td>
+
+                                            <td>${stats.gamesWon}</td>
 
                                             <td>
                                                 <span class="${

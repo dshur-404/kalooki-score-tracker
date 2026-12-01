@@ -28,6 +28,16 @@ export async function startGame(tournamentId) {
         alert("Tournament not found!");
         return;
     }
+    const tournamentGames = state.games
+        .filter(game => game.tournamentId === tournamentId)
+        .sort((a, b) => a.gameNumber - b.gameNumber);
+
+    const latestGame = tournamentGames[tournamentGames.length - 1];
+
+    if (latestGame && latestGame.status !== "completed") {
+        alert("Please complete the current game before starting another.");
+        return;
+    }
 
     const players = tournament.playerIds.map(findPlayerByID);
 
@@ -221,19 +231,24 @@ export function renderGame() {
                     const paymentPerLoser = round.allDown ? 100 : 50;
 
                     return `
-                        <article class="round-card round-history-card">
+                        <details class="round-card round-history-card">
 
-                            <h4>
-                                Round ${round.roundNumber}:
-                                <span class="round-title round-title-${round.roundNumber}">
-                                    ${getRoundTitle(round.roundNumber)}
-                                </span>
-                            </h4>
+                            <summary class="round-summary">
 
-                            <p>
-                                Winner:
-                                ${escapeHTML(winner?.name ?? "Unknown")}
-                            </p>
+                                <div>
+                                    <h4>
+                                        Round ${round.roundNumber}:
+                                        <span class="round-title round-title-${round.roundNumber}">
+                                            ${getRoundTitle(round.roundNumber)}
+                                        </span>
+                                    </h4>
+
+                                    <p>
+                                        Winner: ${escapeHTML(winner?.name ?? "Unknown")}
+                                    </p>
+                                </div>
+
+                            </summary>
 
                             <small>
                                 ${round.allDown ? "All-down" : "Normal win"}
@@ -282,8 +297,7 @@ export function renderGame() {
                                             return `
                                                 <tr>
                                                     <td>
-                                                        ${escapeHTML(player.name)}
-                                                        ${isWinner ? "(Winner)" : ""}
+                                                        ${escapeHTML(player.name)}${isWinner ? " ⭐ " : ""}
                                                     </td>
 
                                                     <td>${score}</td>
@@ -297,7 +311,15 @@ export function renderGame() {
                                                     </td>
 
                                                     <td>
-                                                        ${formatSignedMoney(totalMoneyChange)}
+                                                        <span class="${
+                                                            totalMoneyChange > 0
+                                                                ? "positive-transaction"
+                                                                : totalMoneyChange < 0
+                                                                    ? "negative-transaction"
+                                                                    : ""
+                                                        }">
+                                                            ${formatSignedMoney(totalMoneyChange)}
+                                                        </span>
                                                     </td>
                                                 </tr>
                                             `;
@@ -328,7 +350,7 @@ export function renderGame() {
                                 : ""
                             }
 
-                        </article>
+                        </details>
                     `;
                 }).join("")
             }
