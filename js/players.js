@@ -1,7 +1,9 @@
 
 import {
     saveRecord,
-    commitWalletUpdate
+    commitWalletUpdate,
+    commitPlayerDeletion,
+    getAll
 } from "./storage.js";
 
 import {
@@ -79,6 +81,8 @@ export function renderPlayers() {
                             <label for="top-up-player">Player</label>
 
                             <select id="top-up-player" name="playerId" required>
+                                <option value="" selected disabled>Select player</option>
+
                                 ${sortedPlayers.map(player => `
                                     <option value="${escapeHTML(player.id)}">
                                         ${escapeHTML(player.name)}
@@ -122,6 +126,8 @@ export function renderPlayers() {
                             <label for="withdrawal-player">Player</label>
 
                             <select id="withdrawal-player" name="playerId" required>
+                                <option value="" selected disabled>Select player</option>
+
                                 ${sortedPlayers.map(player => `
                                     <option value="${escapeHTML(player.id)}">
                                         ${escapeHTML(player.name)}
@@ -210,12 +216,31 @@ export function renderPlayers() {
                                 </p>
                             </div>
 
-                            <button
-                                class="secondary-button"
-                                data-action="edit-player"
-                                data-id="${escapeHTML(player.id)}">
-                                Edit
-                            </button>
+                            <div class="button-group">
+
+                                <button
+                                    class="secondary-button"
+                                    data-action="edit-player"
+                                    data-id="${escapeHTML(player.id)}">
+                                    Edit
+                                </button>
+
+                                ${
+                                    !state.tournaments.some(tournament =>
+                                        tournament.playerIds.includes(player.id)
+                                    )
+                                    ? `
+                                        <button
+                                            class="secondary-button"
+                                            data-action="delete-player"
+                                            data-id="${escapeHTML(player.id)}">
+                                            Delete
+                                        </button>
+                                    `
+                                    : ""
+                                }
+
+                            </div>
 
                         </article>
                     `;
@@ -382,4 +407,40 @@ export async function withdrawFromPlayer(form) {
     alert(
         `${formatMoney(amountPence)} withdrawn from ${player.name}'s wallet.`
     );
+}
+
+export async function deletePlayer(playerId) {
+
+    const player = findPlayerByID(playerId);
+
+    if (!player) return;
+
+    const isParticipating = state.tournaments.some(tournament =>
+        tournament.playerIds.includes(playerId)
+    );
+
+    if (isParticipating) {
+        alert("You cannot delete a player participating in a tournament.");
+        return;
+    }
+
+    if (!confirm(
+        `Delete ${player.name} and their wallet history? This cannot be undone.`
+    )) return;
+
+    const transactions = await getAll("transactions");
+
+    const transactionIds = transactions
+        .filter(transaction =>
+            transaction.playerId === playerId ||
+            transaction.fromPlayerId === playerId ||
+            transaction.toPlayerId === playerId
+        )
+        .map(transaction => transaction.id);
+
+    await commitPlayerDeletion(playerId, transactionIds);
+
+    state.players = state.players.filter(p => p.id !== playerId);
+
+    renderApp();
 }

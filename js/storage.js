@@ -205,3 +205,26 @@ export function commitDeletion({
         );
     });
 }
+
+export function commitPlayerDeletion(playerId, transactionIds) {
+
+    return new Promise((resolve, reject) => {
+
+        const transaction = database.transaction(
+            ["players", "transactions"],
+            "readwrite"
+        );
+
+        transaction.objectStore("players").delete(playerId);
+
+        const transactionStore = transaction.objectStore("transactions");
+
+        transactionIds.forEach(id => {
+            transactionStore.delete(id);
+        });
+
+        transaction.oncomplete = () => resolve();
+        transaction.onerror = () => reject(transaction.error);
+        transaction.onabort = () => reject(transaction.error);
+    });
+}

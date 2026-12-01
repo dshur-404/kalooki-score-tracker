@@ -21,7 +21,8 @@ import {
     addPlayer,
     editPlayer,
     topUpPlayer,
-    withdrawFromPlayer
+    withdrawFromPlayer,
+    deletePlayer
 } from "./players.js";
 
 import {
@@ -90,7 +91,34 @@ function updateNavigation() {
 
 }
 
+let navigationInitialized = false;
+let handlingPopState = false;
+
 function render() {
+
+    const navigationState = {
+        view: state.view,
+        activeTournamentId: state.activeTournamentId ?? null,
+        activeGameId: state.activeGameId ?? null
+    };
+
+    if (!navigationInitialized) {
+        history.replaceState(navigationState, "");
+        navigationInitialized = true;
+    }
+    else if (!handlingPopState) {
+
+        const current = history.state;
+
+        if (
+            !current ||
+            current.view !== navigationState.view ||
+            current.activeTournamentId !== navigationState.activeTournamentId ||
+            current.activeGameId !== navigationState.activeGameId
+        ) {
+            history.pushState(navigationState, "");
+        }
+    }
 
     updateNavigation();
 
@@ -102,35 +130,31 @@ function render() {
         case "tournaments":
             renderAllTournaments();
             break;
-
         case "players":
             renderPlayers();
             break;
-
         case "statistics":
             renderStatistics();
             break;
-
         case "new-tournament":
             renderNewTournament();
             break;
-
         case "tournament":
             renderTournament();
             break;
-
         case "game":
             renderGame();
             break;
-            
         case "transactions":
             renderTransactions();
             break;
-
         default:
             renderHome();
     }
+
+    handlingPopState = false;
 }
+
 
 setRenderFunction(render);
 
@@ -291,6 +315,9 @@ document.addEventListener("click", async event => {
         else if (action === "delete-tournament") {
             await deleteTournament(id);
         }
+        else if (action === "delete-player") {
+            await deletePlayer(id);
+        }
         else if (action === "clear-transaction-filters") {
             state.transactionPlayerFilter = "all";
             state.transactionTypeFilter = "all";
@@ -433,6 +460,22 @@ document.addEventListener("change", event => {
             winnerInput.readOnly = true;
         }
     }
+});
+
+window.addEventListener("popstate", event => {
+
+    if (!event.state) return;
+
+    handlingPopState = true;
+
+    state.view = event.state.view;
+    state.activeTournamentId = event.state.activeTournamentId;
+    state.activeGameId = event.state.activeGameId;
+
+    state.editingPlayerId = null;
+    state.editingRoundNumber = null;
+
+    render();
 });
 
 // ==================================================
