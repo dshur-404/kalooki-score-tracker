@@ -18,7 +18,6 @@ import {
     findGameByID
 } from "./helpers.js";
 
-
 // ==================================================
 // TRANSACTION HISTORY
 // ==================================================
@@ -36,7 +35,6 @@ export function getTransactionTypeLabel(type) {
 
     return labels[type] ?? type.replaceAll("-", " ");
 }
-
 
 export async function renderTransactions() {
     app.innerHTML = `
@@ -300,7 +298,6 @@ export async function renderTransactions() {
     `;
 }
 
-
 // ==================================================
 // GAME AND TOURNAMENT DELETION
 // ==================================================
@@ -404,7 +401,6 @@ async function reverseAndDeleteGames(gameIds, tournamentId = null) {
     return true;
 }
 
-
 export async function deleteGame(gameId) {
 
     const game = findGameByID(gameId);
@@ -432,7 +428,6 @@ export async function deleteGame(gameId) {
 
     alert("Game deleted and all associated transactions reversed.");
 }
-
 
 export async function deleteTournament(tournamentId) {
 

@@ -6,7 +6,8 @@ import {
 import {
     state,
     app,
-    renderApp
+    renderApp,
+    GAME_RULES
 } from "./state.js";
 
 import {
@@ -17,8 +18,16 @@ import {
     findPlayerByID,
     findTournamentByID,
     findGameByID,
-    getPotContribution
+    getPotContribution,
+    getValidatedRoundScores
 } from "./helpers.js";
+
+function calculateGameTotals(playerIds, rounds) {
+    return Object.fromEntries(playerIds.map(playerId => [
+        playerId,
+        rounds.reduce((total, round) => total + (round.scores[playerId] ?? 0), 0)
+    ]));
+}
 
 export async function startGame(tournamentId) {
 
@@ -47,7 +56,7 @@ export async function startGame(tournamentId) {
     }
 
     // Each player pays 50p to enter the pot
-    const entryCost = 50;
+    const entryCost = GAME_RULES.entryFeePence;
 
     const insufficientPlayer = players.find(
         player => player.balance < entryCost
@@ -178,7 +187,7 @@ export function renderGame() {
             <h2>${formatMoney(game.potBalance)}</h2>
 
             <small>
-                ${game.rounds.length} of 7 rounds completed
+                ${game.rounds.length} of ${GAME_RULES.roundCount} rounds completed
             </small>
 
         </section>
@@ -228,7 +237,7 @@ export function renderGame() {
                     const winner = findPlayerByID(round.winnerId);
 
                     // Calculate direct payments for this round
-                    const paymentPerLoser = round.allDown ? 100 : 50;
+                    const paymentPerLoser = round.allDown ? GAME_RULES.allDownWinnerPaymentPence : GAME_RULES.normalWinnerPaymentPence;
 
                     return `
                         <details class="round-card round-history-card">
@@ -276,7 +285,7 @@ export function renderGame() {
 
                                             const score = round.scores[player.id] ?? 0;
 
-                                            const paymentPerLoser = round.allDown ? 100 : 50;
+                                            const paymentPerLoser = round.allDown ? GAME_RULES.allDownWinnerPaymentPence : GAME_RULES.normalWinnerPaymentPence;
 
                                             // Calculate pot contribution
                                             const potContribution =
@@ -357,9 +366,8 @@ export function renderGame() {
 
         </section>
 
-        
         ${
-            game.status === "in-progress" && currentRound <= 7
+            game.status === "in-progress" && currentRound <= GAME_RULES.roundCount
             ? renderRoundForm(game, players, currentRound)
             : `
                 <section class="content-section completed-message">
@@ -406,7 +414,7 @@ export function renderRoundForm(game, players, roundNumber) {
             </h3>
 
             ${
-                roundNumber === 7
+                roundNumber === GAME_RULES.roundCount
                 ? `<p class="form-hint">
                     Final round: no pot contributions are collected,
                     but winner payments still apply.
@@ -454,8 +462,8 @@ export function renderRoundForm(game, players, roundNumber) {
                                 type="number"
                                 id="score-${escapeHTML(player.id)}"
                                 name="score_${escapeHTML(player.id)}"
-                                min="2"
-                                max="200"
+                                min="0"
+                                max="${GAME_RULES.maximumScore}"
                                 step="1"
                                 class="score-input"
                                 required>
@@ -542,8 +550,8 @@ export function renderRoundEditForm(game, players, round) {
                             type="number"
                             id="score-${escapeHTML(player.id)}"
                             name="score_${escapeHTML(player.id)}"
-                            min="${player.id === round.winnerId ? 0 : 2}"
-                            max="${player.id === round.winnerId ? 0 : 200}"
+                            min="${player.id === round.winnerId ? 0 : GAME_RULES.minimumLosingScore}"
+                            max="${player.id === round.winnerId ? 0 : GAME_RULES.maximumScore}"
                             step="1"
                             class="score-input"
                             value="${round.scores[player.id] ?? 0}"
@@ -593,8 +601,8 @@ export async function submitRound(form) {
 
     const roundNumber = game.rounds.length + 1;
 
-    if (roundNumber > 7) {
-        alert("This game already has seven rounds.");
+    if (roundNumber > GAME_RULES.roundCount) {
+        alert(`This game already has ${GAME_RULES.roundCount} rounds.`);
         return;
     }
 
@@ -607,36 +615,15 @@ export async function submitRound(form) {
         return;
     }
 
-    // Collect and validate scores.
-    const scores = {};
+    const { scores, error } = getValidatedRoundScores(
+        formData,
+        game.playerIds,
+        winnerId
+    );
 
-    for (const playerId of game.playerIds) {
-
-        const rawScore = formData.get(`score_${playerId}`);
-        const score = Number(rawScore);
-
-        if (
-            rawScore === null ||
-            rawScore.trim() === "" ||
-            !Number.isInteger(score)
-        ) {
-            alert("Please enter a valid whole-number score for every player.");
-            return;
-        }
-
-        if (playerId === winnerId) {
-            if (score !== 0) {
-                alert("The round winner must have a score of zero.");
-                return;
-            }
-        } else {
-            if (score < 2 || score > 200) {
-                alert("Every non-winning player must score between 2 and 200.");
-                return;
-            }
-        }
-
-        scores[playerId] = score;
+    if (error) {
+        alert(error);
+        return;
     }
 
     // Create copies of player records.
@@ -649,7 +636,7 @@ export async function submitRound(form) {
     );
 
     const winner = playerMap.get(winnerId);
-    const paymentPerPlayer = allDown ? 100 : 50;
+    const paymentPerPlayer = allDown ? GAME_RULES.allDownWinnerPaymentPence : GAME_RULES.normalWinnerPaymentPence;
 
     let totalPotContribution = 0;
     let totalWinnerPayments = 0;
@@ -663,7 +650,7 @@ export async function submitRound(form) {
 
         const player = playerMap.get(playerId);
 
-        const contribution = roundNumber === 7
+        const contribution = roundNumber === GAME_RULES.roundCount
             ? 0
             : getPotContribution(scores[playerId]);
 
@@ -735,17 +722,9 @@ export async function submitRound(form) {
     };
 
     // Complete the game after round seven.
-    if (roundNumber === 7) {
+    if (roundNumber === GAME_RULES.roundCount) {
 
-        const totals = {};
-
-        // IMPORTANT: Include all seven rounds.
-        game.playerIds.forEach(playerId => {
-            totals[playerId] = updatedGame.rounds.reduce(
-                (total, round) => total + (round.scores[playerId] ?? 0),
-                0
-            );
-        });
+        const totals = calculateGameTotals(game.playerIds, updatedGame.rounds);
 
         const lowestScore = Math.min(...Object.values(totals));
 
@@ -868,30 +847,16 @@ export async function editRound(form) {
         return;
     }
 
-    // Collect and validate scores
-    const scores = {};
+    const { scores, error } = getValidatedRoundScores(
+        formData,
+        game.playerIds,
+        winnerId
+    );
 
-    
-
-    for (const playerId of game.playerIds) {
-
-        const rawScore = formData.get(`score_${playerId}`);
-        const score = Number(rawScore);
-
-        if (
-            rawScore === null ||
-            rawScore.trim() === "" ||
-            !Number.isInteger(score) ||
-            score < 0
-        ) {
-            alert("Please enter a valid whole-number score for every player.");
-            return;
-        }
-
-        scores[playerId] = score;
+    if (error) {
+        alert(error);
+        return;
     }
-
-    
 
     // Get all financial transactions belonging to this game
     const allTransactions = await getAll("transactions");
@@ -970,7 +935,7 @@ export async function editRound(form) {
             transaction => transaction.fromPlayerId === playerId
         );
 
-        const entryCost = originalEntry?.amount ?? 50;
+        const entryCost = originalEntry?.amount ?? GAME_RULES.entryFeePence;
 
         if (player.balance < entryCost) {
             alert(
@@ -1000,7 +965,7 @@ export async function editRound(form) {
 
         const winner = playerMap.get(round.winnerId);
 
-        const paymentPerPlayer = round.allDown ? 100 : 50;
+        const paymentPerPlayer = round.allDown ? GAME_RULES.allDownWinnerPaymentPence : GAME_RULES.normalWinnerPaymentPence;
 
         let totalPotContribution = 0;
         let totalWinnerPayments = 0;
@@ -1011,7 +976,7 @@ export async function editRound(form) {
 
             const player = playerMap.get(playerId);
 
-            const contribution = round.roundNumber === 7
+            const contribution = round.roundNumber === GAME_RULES.roundCount
                 ? 0
                 : getPotContribution(round.scores[playerId]);
 
@@ -1072,25 +1037,14 @@ export async function editRound(form) {
     }
 
     // Recalculate the final game result
-    const totals = {};
-
-    for (const playerId of game.playerIds) {
-        totals[playerId] = 0;
-    }
-
-    for (const round of updatedRounds) {
-
-        for (const playerId of game.playerIds) {
-            totals[playerId] += round.scores[playerId] ?? 0;
-        }
-    }
+    const totals = calculateGameTotals(game.playerIds, updatedRounds);
 
     let status = "in-progress";
     let gameWinnerId = null;
     let tiedPlayerIds = [];
     let completedAt = null;
 
-    if (updatedRounds.length === 7) {
+    if (updatedRounds.length === GAME_RULES.roundCount) {
 
         const lowestScore = Math.min(...Object.values(totals));
 

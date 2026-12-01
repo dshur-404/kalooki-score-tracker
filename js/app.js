@@ -8,7 +8,8 @@ import {
 import {
     state,
     app,
-    setRenderFunction
+    setRenderFunction,
+    GAME_RULES
 } from "./state.js";
 
 import {
@@ -50,6 +51,12 @@ import {
     renderStatistics
 } from "./statistics.js";
 
+import {
+    renderBackup,
+    exportBackup,
+    chooseBackupFile,
+    restoreBackupFile
+} from "./backup.js";
 
 // ==================================================
 // LOAD DATA
@@ -72,7 +79,6 @@ async function refreshData() {
 
     render();
 }
-
 
 // ==================================================
 // NAVIGATION
@@ -148,6 +154,9 @@ function render() {
         case "transactions":
             renderTransactions();
             break;
+        case "backup":
+            renderBackup();
+            break;
         default:
             renderHome();
     }
@@ -155,13 +164,11 @@ function render() {
     handlingPopState = false;
 }
 
-
 setRenderFunction(render);
 
 // ==================================================
 // HOME SCREEN
 // ==================================================
-
 
 function renderHome() {
 
@@ -245,9 +252,6 @@ function renderHome() {
     `;
 }
 
-
-
-
 // ==================================================
 // EVENT HANDLING
 // ==================================================
@@ -318,6 +322,12 @@ document.addEventListener("click", async event => {
         else if (action === "delete-player") {
             await deletePlayer(id);
         }
+        else if (action === "export-backup") {
+            await exportBackup();
+        }
+        else if (action === "choose-backup") {
+            await chooseBackupFile();
+        }
         else if (action === "clear-transaction-filters") {
             state.transactionPlayerFilter = "all";
             state.transactionTypeFilter = "all";
@@ -335,7 +345,6 @@ document.addEventListener("click", async event => {
         alert("Something went wrong. Check the browser console.");
     }
 });
-
 
 document.addEventListener("submit", async event => {
 
@@ -416,8 +425,20 @@ document.addEventListener("submit", async event => {
     }
 });
 
+document.addEventListener("change", async event => {
 
-document.addEventListener("change", event => {
+    if (event.target.id === "backup-file-input") {
+
+        const file = event.target.files?.[0];
+
+        if (file) {
+            await restoreBackupFile(file);
+        }
+
+        // Allow the same file to be selected again later.
+        event.target.value = "";
+        return;
+    }
 
     // Statistics tournament filter
     if (event.target.id === "statistics-tournament-filter") {
@@ -442,8 +463,8 @@ document.addEventListener("change", event => {
         }
 
         input.readOnly = false;
-        input.min = 2;
-        input.max = 200;
+        input.min = GAME_RULES.minimumLosingScore;
+        input.max = GAME_RULES.maximumScore;
     });
 
     // Set the new winner's score to zero

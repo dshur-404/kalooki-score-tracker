@@ -1,4 +1,18 @@
 
+export const GAME_RULES = Object.freeze({
+    roundCount: 7,
+    entryFeePence: 50,
+    normalWinnerPaymentPence: 50,
+    allDownWinnerPaymentPence: 100,
+    minimumLosingScore: 2,
+    maximumScore: 200,
+    potContributionBands: [
+        { maximumScore: 49, amountPence: 20 },
+        { maximumScore: 100, amountPence: 40 },
+        { maximumScore: Infinity, amountPence: 50 }
+    ]
+});
+
 export const state = {
     players: [],
     tournaments: [],

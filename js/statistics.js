@@ -13,7 +13,6 @@ import {
     formatMoney
 } from "./helpers.js";
 
-
 // ==================================================
 // STATISTICS CALCULATIONS
 // ==================================================
@@ -106,7 +105,6 @@ function calculatePlayerStatistics(player, games, tournaments, transactions) {
         netGain
     };
 }
-
 
 // ==================================================
 // RENDER STATISTICS PAGE

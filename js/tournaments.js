@@ -17,7 +17,6 @@ import {
     findTournamentByID
 } from "./helpers.js";
 
-
 export function renderNewTournament() {
 
     const sortedPlayers = [...state.players].sort(
@@ -91,7 +90,6 @@ export function renderNewTournament() {
     `;
 }
 
-
 export async function createTournament(form) {
 
     const formData = new FormData(form);
@@ -121,7 +119,6 @@ export async function createTournament(form) {
     renderApp();
 }
 
-
 function getLastPlayedTimestamp(tournamentId) {
 
     const tournamentGames = state.games.filter(
@@ -143,7 +140,6 @@ function getLastPlayedTimestamp(tournamentId) {
         : null;
 }
 
-
 export function getSortedTournaments() {
 
     return [...state.tournaments].sort((a, b) => {
@@ -164,7 +160,6 @@ export function getSortedTournaments() {
         return Date.parse(b.createdAt) - Date.parse(a.createdAt);
     });
 }
-
 
 export function renderAllTournaments() {
 
@@ -233,7 +228,6 @@ export function renderAllTournaments() {
         </section>
     `;
 }
-
 
 export function renderTournament() {
 

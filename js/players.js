@@ -19,6 +19,27 @@ import {
     findPlayerByID
 } from "./helpers.js";
 
+async function saveWalletAdjustment(player, amountPence, type) {
+    const updatedPlayer = {
+        ...player,
+        balance: player.balance + amountPence
+    };
+
+    await commitWalletUpdate(updatedPlayer, {
+        id: generateID(),
+        type,
+        playerId: player.id,
+        amount: Math.abs(amountPence),
+        createdAt: new Date().toISOString()
+    });
+
+    state.players = state.players.map(existing =>
+        existing.id === player.id ? updatedPlayer : existing
+    );
+
+    renderApp();
+    return updatedPlayer;
+}
 
 export function renderPlayers() {
 
@@ -251,7 +272,6 @@ export function renderPlayers() {
     `;
 }
 
-
 export async function addPlayer(form) {
 
     const formData = new FormData(form);
@@ -289,7 +309,6 @@ export async function addPlayer(form) {
     renderApp();
 }
 
-
 export async function editPlayer(form) {
 
     const player = findPlayerByID(form.dataset.id);
@@ -315,11 +334,8 @@ export async function editPlayer(form) {
     renderApp();
 }
 
-
 export async function topUpPlayer(form) {
-
     const formData = new FormData(form);
-
     const player = findPlayerByID(formData.get("playerId"));
     const amount = Number(formData.get("amount"));
 
@@ -330,35 +346,17 @@ export async function topUpPlayer(form) {
 
     const amountPence = Math.round(amount * 100);
 
-    const updatedPlayer = {
-        ...player,
-        balance: player.balance + amountPence
-    };
+    if (amountPence <= 0) {
+        alert("Please enter an amount of at least 1p.");
+        return;
+    }
 
-    const transaction = {
-        id: generateID(),
-        type: "wallet-top-up",
-        playerId: player.id,
-        amount: amountPence,
-        createdAt: new Date().toISOString()
-    };
-
-    await commitWalletUpdate(updatedPlayer, transaction);
-
-    state.players = state.players.map(p =>
-        p.id === player.id ? updatedPlayer : p
-    );
-
-    renderApp();
-
+    await saveWalletAdjustment(player, amountPence, "wallet-top-up");
     alert(`${player.name}'s wallet has been topped up.`);
 }
 
-
 export async function withdrawFromPlayer(form) {
-
     const formData = new FormData(form);
-
     const player = findPlayerByID(formData.get("playerId"));
     const amount = Number(formData.get("amount"));
 
@@ -376,37 +374,15 @@ export async function withdrawFromPlayer(form) {
 
     if (amountPence > player.balance) {
         alert(
-            `${player.name} does not have enough money to withdraw that amount.\n\n` +
-            `Requested: ${formatMoney(amountPence)}\n` +
+            `${player.name} does not have enough money to withdraw that amount.\\n\\n` +
+            `Requested: ${formatMoney(amountPence)}\\n` +
             `Available: ${formatMoney(player.balance)}`
         );
         return;
     }
 
-    const updatedPlayer = {
-        ...player,
-        balance: player.balance - amountPence
-    };
-
-    const transaction = {
-        id: generateID(),
-        type: "wallet-withdrawal",
-        playerId: player.id,
-        amount: amountPence,
-        createdAt: new Date().toISOString()
-    };
-
-    await commitWalletUpdate(updatedPlayer, transaction);
-
-    state.players = state.players.map(p =>
-        p.id === player.id ? updatedPlayer : p
-    );
-
-    renderApp();
-
-    alert(
-        `${formatMoney(amountPence)} withdrawn from ${player.name}'s wallet.`
-    );
+    await saveWalletAdjustment(player, -amountPence, "wallet-withdrawal");
+    alert(`${formatMoney(amountPence)} withdrawn from ${player.name}'s wallet.`);
 }
 
 export async function deletePlayer(playerId) {
