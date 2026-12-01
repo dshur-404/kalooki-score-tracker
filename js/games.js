@@ -212,7 +212,17 @@ export function renderGame() {
                             <tr>
                                 <td>
                                     ${escapeHTML(entry.player.name)}
-                                    ${index === 0 && game.status === "in-progress" && game.rounds.length > 0 ? "⭐" : ""}
+                                    ${
+                                        game.status === "completed" &&
+                                        (
+                                            entry.player.id === game.winnerId ||
+                                            game.tiedPlayerIds?.includes(entry.player.id)
+                                        )
+                                            ? " (Winner)"
+                                            : index === 0 && game.status === "in-progress" && game.rounds.length > 0
+                                                ? " "
+                                                : ""
+                                    }
                                 </td>
                                 <td>${entry.total}</td>
                                 <td>${formatMoney(entry.player.balance)}</td>
@@ -309,7 +319,7 @@ export function renderGame() {
                                             return `
                                                 <tr>
                                                     <td>
-                                                        ${escapeHTML(player.name)}${isWinner ? " ⭐ " : ""}
+                                                        ${escapeHTML(player.name)}${isWinner ? " (Winner) " : ""}
                                                     </td>
 
                                                     <td>${score}</td>

@@ -851,6 +851,11 @@ button:disabled {
     box-sizing: border-box;
 }
 
+.section-heading button[data-action="start-game"] {
+    align-self: flex-end;
+    margin-left: auto;
+}
+
 /* --------------------------------------------------
    DATA BACKUP
 -------------------------------------------------- */
@@ -864,3 +869,4 @@ button:disabled {
     color: #555;
     line-height: 1.5;
 }
+

@@ -177,7 +177,7 @@ export function renderAllTournaments() {
                 <h3>${sortedTournaments.length} Saved Tournaments</h3>
 
                 <button data-view="new-tournament">
-                    + New Tournament
+                    New Tournament
                 </button>
             </div>
 
@@ -310,7 +310,7 @@ export function renderTournament() {
         <section class="content-section">
 
             <div class="section-heading">
-                <h3>Games (${tournamentGames.length})</h3>
+                <h3>Games</h3>
 
                 <button
                     class="primary-button"
@@ -321,13 +321,7 @@ export function renderTournament() {
                     Start New Game
                 </button>
 
-                ${
-                    !canStartNewGame
-                    ? `<p class="form-hint">
-                        Complete Game ${latestGame.gameNumber} before starting another.
-                    </p>`
-                    : ""
-                }
+                
             </div>
 
             ${
