@@ -240,7 +240,10 @@ export function renderGame() {
                     const paymentPerLoser = round.allDown ? GAME_RULES.allDownWinnerPaymentPence : GAME_RULES.normalWinnerPaymentPence;
 
                     return `
-                        <details class="round-card round-history-card">
+                        <details
+                            class="round-card round-history-card"
+                            ${state.editingRoundNumber === round.roundNumber ? "open" : ""}
+                        >
 
                             <summary class="round-summary">
 
