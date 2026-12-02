@@ -1,7 +1,8 @@
 import {
     state,
     ROUND_TITLES,
-    TWO_PLAYER_ROUND_TITLES
+    TWO_PLAYER_ROUND_TITLES,
+    GAME_RULES
 } from "./state.js";
 
 const currencyFormatter = new Intl.NumberFormat("en-GB", {
