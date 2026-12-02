@@ -1083,7 +1083,7 @@ export async function editRound(form) {
                     type: "game-pot-payout",
                     gameId: game.id,
                     tournamentId: game.tournamentId,
-                    roundNumber: 7;
+                    roundNumber: 7,
                     fromPlayerId: null,
                     toPlayerId: gameWinnerId,
                     amount: payout,
