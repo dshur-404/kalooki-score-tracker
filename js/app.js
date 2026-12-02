@@ -234,7 +234,7 @@ function renderHome() {
                             <h4>${escapeHTML(mostRecentTournament.name)}</h4>
                             <p>${names.map(escapeHTML).join(", ")}</p>
                             <small>
-                                ${gameCount} games played
+                                ${gameCount} ${gameCount === 1 ? "game" : "games"} played
                             </small>
                         </div>
 
