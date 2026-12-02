@@ -1,4 +1,8 @@
-import { state, ROUND_TITLES, GAME_RULES } from "./state.js";
+import {
+    state,
+    ROUND_TITLES,
+    TWO_PLAYER_ROUND_TITLES
+} from "./state.js";
 
 const currencyFormatter = new Intl.NumberFormat("en-GB", {
     style: "currency",
@@ -17,8 +21,12 @@ export function generateID() {
     return crypto.randomUUID();
 }
 
-export function getRoundTitle(roundNumber) {
-    return ROUND_TITLES[roundNumber - 1] ?? "Unknown";
+export function getRoundTitle(roundNumber, playerCount) {
+    const titles = playerCount === 2
+        ? TWO_PLAYER_ROUND_TITLES
+        : ROUND_TITLES;
+
+    return titles[roundNumber - 1] ?? "Unknown";
 }
 
 export function formatMoney(pence) {

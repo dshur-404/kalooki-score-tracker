@@ -254,7 +254,13 @@ export async function renderTransactions() {
                             : null;
 
                         const gameDescription = game
-                            ? `${tournament?.name ?? "Unknown tournament"} – Game ${game.gameNumber}`
+                            ? [
+                                tournament?.name ?? "Unknown tournament",
+                                `Game ${game.gameNumber}`,
+                                transaction.roundNumber
+                                    ? `Round ${transaction.roundNumber}`
+                                    : null
+                            ].filter(Boolean).join(" – ")
                             : tournament
                                 ? tournament.name
                                 : "Not associated with a tournament";

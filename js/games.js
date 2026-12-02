@@ -261,7 +261,7 @@ export function renderGame() {
                                     <h4>
                                         Round ${round.roundNumber}:
                                         <span class="round-title round-title-${round.roundNumber}">
-                                            ${getRoundTitle(round.roundNumber)}
+                                            ${getRoundTitle(round.roundNumber, game.playerIds.length)}
                                         </span>
                                     </h4>
 
@@ -422,7 +422,7 @@ export function renderRoundForm(game, players, roundNumber) {
             <h3>
                 Enter Round ${roundNumber}:
                 <span class="round-title round-title-${roundNumber}">
-                    ${getRoundTitle(roundNumber)}
+                    ${getRoundTitle(roundNumber, players.length)}
                 </span>
             </h3>
 
@@ -513,7 +513,7 @@ export function renderRoundEditForm(game, players, round) {
             <h3>
                 Editing Round ${round.roundNumber}:
                 <span class="round-title round-title-${round.roundNumber}">
-                    ${getRoundTitle(round.roundNumber)}
+                    ${getRoundTitle(round.roundNumber, game.playerIds.length)}
                 </span>
             </h3>
 
@@ -762,6 +762,7 @@ export async function submitRound(form) {
                     type: "game-pot-payout",
                     gameId: game.id,
                     tournamentId: game.tournamentId,
+                    roundNumber: 7,
                     fromPlayerId: null,
                     toPlayerId: gameWinnerId,
                     amount: potAmount,
@@ -794,6 +795,7 @@ export async function submitRound(form) {
                         type: "game-pot-payout",
                         gameId: game.id,
                         tournamentId: game.tournamentId,
+                        roundNumber: 7,
                         fromPlayerId: null,
                         toPlayerId: playerId,
                         amount,
@@ -1081,6 +1083,7 @@ export async function editRound(form) {
                     type: "game-pot-payout",
                     gameId: game.id,
                     tournamentId: game.tournamentId,
+                    roundNumber: 7;
                     fromPlayerId: null,
                     toPlayerId: gameWinnerId,
                     amount: payout,
@@ -1117,6 +1120,7 @@ export async function editRound(form) {
                         type: "game-pot-payout",
                         gameId: game.id,
                         tournamentId: game.tournamentId,
+                        roundNumber: 7,
                         fromPlayerId: null,
                         toPlayerId: playerId,
                         amount,

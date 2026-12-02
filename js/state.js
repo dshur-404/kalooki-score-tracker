@@ -43,6 +43,16 @@ export const ROUND_TITLES = [
     "Kalooki (All-down)"
 ];
 
+export const TWO_PLAYER_ROUND_TITLES = [
+    "Set or Run of 3 (ANY3)",
+    "Set of 3 (S3)",
+    "Run of 3 (R3)",
+    "Set or Run of 4 (ANY4)",
+    "Set of 4 (S4)",
+    "Run of 4 (R4)",
+    "Kalooki (All-down)"
+];
+
 // Allows other modules to trigger a re-render
 // without importing app.js and creating circular imports.
 let renderFunction = null;
