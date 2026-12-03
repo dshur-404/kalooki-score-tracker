@@ -19,6 +19,15 @@ import {
     findPlayerByID
 } from "./helpers.js";
 
+function playerNameExists(name, excludedPlayerId = null) {
+    const normalisedName = name.trim().toLowerCase();
+
+    return state.players.some(player =>
+        player.id !== excludedPlayerId &&
+        player.name.trim().toLowerCase() === normalisedName
+    );
+}
+
 async function saveWalletAdjustment(player, amountPence, type) {
     const updatedPlayer = {
         ...player,
@@ -283,6 +292,10 @@ export async function addPlayer(form) {
         alert("Please enter a valid name and starting balance.");
         return;
     }
+    if (playerNameExists(name)) {
+        alert("A player with this name already exists. Please choose another name.");
+        return;
+    }
 
     const balancePence = Math.round(balance * 100);
 
@@ -322,6 +335,10 @@ export async function editPlayer(form) {
 
     if (!name) {
         alert("Please enter a valid name.");
+        return;
+    }
+    if (playerNameExists(name, player.id)) {
+        alert("A player with this name already exists. Please choose another name.");
         return;
     }
 
@@ -374,8 +391,8 @@ export async function withdrawFromPlayer(form) {
 
     if (amountPence > player.balance) {
         alert(
-            `${player.name} does not have enough money to withdraw that amount.\\n\\n` +
-            `Requested: ${formatMoney(amountPence)}\\n` +
+            `${player.name} does not have enough money to withdraw that amount.\n\n` +
+            `Requested: ${formatMoney(amountPence)}\n` +
             `Available: ${formatMoney(player.balance)}`
         );
         return;

@@ -55,7 +55,8 @@ import {
     renderBackup,
     exportBackup,
     chooseBackupFile,
-    restoreBackupFile
+    restoreBackupFile,
+    resetAllData,
 } from "./backup.js";
 
 // ==================================================
@@ -327,6 +328,9 @@ document.addEventListener("click", async event => {
         }
         else if (action === "choose-backup") {
             await chooseBackupFile();
+        }
+        else if (action === "reset-all-data") {
+            await resetAllData();
         }
         else if (action === "clear-transaction-filters") {
             state.transactionPlayerFilter = "all";

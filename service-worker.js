@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "kalooki-score-tracker-v1";
+const CACHE_NAME = "kalooki-score-tracker-v1.01";
 const APP_BASE = new URL("./", self.location).href;
 
 const APP_FILES = [

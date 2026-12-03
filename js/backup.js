@@ -57,6 +57,30 @@ export function renderBackup() {
                 Download a fresh backup first if you want to keep the current data.
             </p>
         </section>
+
+        <section class="content-section danger-zone">
+
+            <h3>Reset all data</h3>
+
+            <p>
+                Permanently delete all players, tournaments, games,
+                scores, wallet balances and transaction history
+                stored on this device.
+            </p>
+
+            <p>
+                <strong>This action cannot be undone.</strong>
+                Make sure you have downloaded a backup if you
+                want to keep your data.
+            </p>
+
+            <button
+                class="danger-button"
+                data-action="reset-all-data">
+                Reset All Data
+            </button>
+
+        </section>
     `;
 }
 
@@ -199,6 +223,46 @@ export async function restoreBackupFile(file) {
             (error instanceof SyntaxError
                 ? "The selected file is not valid JSON."
                 : error.message)
+        );
+    }
+}
+
+export async function resetAllData() {
+
+    const confirmed = confirm(
+        "Are you sure you want to permanently delete ALL app data?\n\n" +
+        "This includes:\n" +
+        "• All player profiles and wallet balances\n" +
+        "• All tournaments and games\n" +
+        "• All round scores and statistics\n" +
+        "• All financial transaction history\n\n" +
+        "This action cannot be undone. Any data deleted will be lost " +
+        "unless you have previously downloaded a backup.\n\n" +
+        "Do you want to continue?"
+    );
+
+    if (!confirmed) return;
+
+    try {
+
+        await replaceAllData({
+            players: [],
+            tournaments: [],
+            games: [],
+            transactions: []
+        });
+
+        alert("All app data has been successfully deleted.");
+
+        window.location.reload();
+
+    } catch (error) {
+
+        console.error("Data reset failed:", error);
+
+        alert(
+            "The app data could not be reset.\n\n" +
+            "Please check the browser console for details."
         );
     }
 }

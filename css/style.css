@@ -870,3 +870,30 @@ button:disabled {
     line-height: 1.5;
 }
 
+.danger-zone {
+    background-color: #fff5f5;
+    border: 1px solid #e5aaaa;
+    border-left: 4px solid #c0392b;
+    border-radius: 8px;
+    margin: 20px 0;
+    padding: 20px;
+}
+
+.danger-zone h3 {
+    color: #a52820;
+}
+
+.danger-zone p {
+    color: #713b38;
+    line-height: 1.5;
+}
+
+.danger-button {
+    background-color: #c0392b;
+    color: white;
+    border: none;
+}
+
+.danger-button:hover {
+    background-color: #a52820;
+}

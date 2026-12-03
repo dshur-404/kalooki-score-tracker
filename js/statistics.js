@@ -180,7 +180,7 @@ export async function renderStatistics() {
         );
 
         const completedGames = relevantGames.filter(
-            game => game.status === "completed"
+            game => game.status === "completed" || game.rounds.length === 7
         ).length;
 
         const totalRounds = relevantGames.reduce(
